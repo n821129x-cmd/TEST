@@ -3,1095 +3,658 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>單據辨識粘存系統｜臺灣營建研究院</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<title>中央監控介接戰情板｜社會住宅 BAS API 介接進度管理（雲端版）</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
 <style>
 :root{
-  --ink:#16323a;        /* 墨青 */
-  --ink-2:#24505c;
-  --paper:#f6f5f1;      /* 公文紙 */
-  --line:#d8d4c8;
-  --seal:#b4372c;       /* 印泥紅 */
-  --seal-soft:#f3e2df;
-  --ok:#2f6b4f;
-  --amt:#1d5c86;        /* 金額藍 */
-  --amt-soft:#e3eef6;
-  --name-soft:#e9f2ec;
-  --mono:"Consolas","Courier New",monospace;
+  --bg:#f4f6f9; --panel:#ffffff; --panel2:#eef2f7; --line:#dbe3ec;
+  --tx:#1e2b3a; --mut:#5d6d80; --dim:#98a5b6;
+  --accent:#1e7f9e;            /* 監控藍(深) */
+  --hi:#d84343; --mid:#c07f10; --ok:#1f9d60; --gray:#8a97a8;
+  --hi-bg:rgba(216,67,67,.09); --mid-bg:rgba(192,127,16,.10); --ok-bg:rgba(31,157,96,.10);
+  --mono:"Consolas","Menlo","Courier New",monospace;
+  --shadow:0 1px 3px rgba(22,38,60,.07);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:"Noto Sans TC",sans-serif;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.6}
-header.app{background:var(--ink);color:#f2efe6;padding:14px 22px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
-header.app h1{font-family:"Noto Serif TC",serif;font-weight:900;font-size:21px;letter-spacing:.12em}
-header.app .sub{font-size:12.5px;opacity:.75;letter-spacing:.08em}
-header.app .stamp{margin-left:auto;font-size:11.5px;border:1.5px solid var(--seal);color:#e8b0a8;padding:2px 10px;border-radius:2px;letter-spacing:.25em}
-main{max-width:1180px;margin:0 auto;padding:20px 18px 90px}
-section.step{background:#fff;border:1px solid var(--line);border-radius:6px;margin-bottom:18px;overflow:hidden}
-.step-head{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);background:linear-gradient(#fff,#faf9f5)}
-.step-no{font-family:"Noto Serif TC",serif;font-weight:900;font-size:15px;color:#fff;background:var(--ink-2);width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
-.step-head h2{font-size:16.5px;font-weight:700;letter-spacing:.06em}
-.step-head .hint{font-size:12.5px;color:#7a746a;margin-left:auto;text-align:right}
-.step-body{padding:16px 18px}
-.grid{display:grid;gap:12px}
-.grid.h5{grid-template-columns:repeat(5,1fr)}
-@media(max-width:860px){.grid.h5{grid-template-columns:repeat(2,1fr)}}
-label.f{display:block;font-size:12.5px;color:#5d574c;letter-spacing:.05em;margin-bottom:3px}
-input[type=text],input[type=number],select{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:4px;font:inherit;font-size:14px;background:#fff;color:var(--ink)}
-input:focus,select:focus{outline:2px solid var(--ink-2);outline-offset:0}
-button{font:inherit;cursor:pointer;border:none;border-radius:4px;padding:8px 16px;font-weight:500;letter-spacing:.04em}
-button:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
-.btn-main{background:var(--ink-2);color:#fff}
-.btn-main:hover{background:var(--ink)}
-.btn-seal{background:var(--seal);color:#fff;font-weight:700}
-.btn-seal:hover{background:#93281f}
-.btn-ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
-.btn-ghost:hover{border-color:var(--ink-2)}
-button:disabled{opacity:.45;cursor:not-allowed}
-.drop{border:2px dashed #b9b4a5;border-radius:6px;padding:34px 16px;text-align:center;color:#6d6759;cursor:pointer;transition:.15s;background:#fbfaf7}
-.drop.on{border-color:var(--ink-2);background:#eef3f2}
-.drop b{color:var(--ink)}
-.thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.thumb{width:96px;cursor:pointer;position:relative;border:2px solid var(--line);border-radius:4px;overflow:hidden;background:#fff}
-.thumb.sel{border-color:var(--seal)}
-.thumb img{width:100%;height:88px;object-fit:cover;display:block}
-.thumb .cap{font-size:10.5px;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#faf9f5;border-top:1px solid var(--line)}
-.thumb .del{position:absolute;top:2px;right:2px;background:rgba(22,50,58,.8);color:#fff;width:18px;height:18px;border-radius:50%;font-size:11px;line-height:18px;padding:0}
-.thumb .st{position:absolute;top:2px;left:2px;font-size:10px;padding:0 5px;border-radius:2px;color:#fff;background:#8a8577}
-.thumb .st.done{background:var(--ok)}
-.canvas-wrap{position:relative;border:1px solid var(--line);border-radius:4px;background:#2a2a28;overflow:auto;max-height:560px}
-#regionCanvas{display:block;cursor:crosshair;touch-action:none}
-.canvas-wrap.locked{outline:3px solid var(--seal);outline-offset:-3px}
-.canvas-wrap.locked #regionCanvas{cursor:default}
-#btnLock.locked{background:var(--seal);color:#fff;border-color:var(--seal)}
-.region-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-.rtag{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:4px;border:2px solid transparent;cursor:pointer;font-weight:500;background:#f1efe8}
-.rtag .sw{width:13px;height:13px;border-radius:2px}
-.rtag.name .sw{background:var(--ok)}
-.rtag.amount .sw{background:var(--amt)}
-.rtag.active.name{border-color:var(--ok);background:var(--name-soft)}
-.rtag.active.amount{border-color:var(--amt);background:var(--amt-soft)}
-.coords{display:grid;grid-template-columns:repeat(4,minmax(72px,1fr));gap:8px;margin-top:8px}
-.coord-block{border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin-top:12px;background:#fbfaf7}
-.coord-block h3{font-size:13.5px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:7px}
-.coord-block h3 .sw{width:12px;height:12px;border-radius:2px;display:inline-block}
-table.res{width:100%;border-collapse:collapse;font-size:14px}
-table.res th{background:var(--ink-2);color:#fff;padding:7px 8px;font-weight:500;letter-spacing:.05em;text-align:left;font-size:13px}
-table.res td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:middle}
-table.res tr:nth-child(even) td{background:#fbfaf7}
-table.res input{padding:5px 7px}
-table.res .amt-in{font-family:var(--mono);text-align:right;color:var(--amt);font-weight:700}
-.crop-img{max-height:42px;max-width:170px;border:1px solid var(--line);border-radius:2px;background:#fff;display:block}
-.sumline{display:flex;justify-content:flex-end;gap:26px;padding:12px 8px 2px;font-size:15px}
-.sumline b{font-family:var(--mono);font-size:18px;color:var(--seal)}
-.progress{height:7px;background:#e7e4da;border-radius:4px;overflow:hidden;margin-top:12px;display:none}
-.progress i{display:block;height:100%;background:var(--ink-2);width:0%;transition:width .2s}
-.plog{font-size:12.5px;color:#6d6759;margin-top:6px;min-height:18px}
-.export-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-.tpl-row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:12px}
-.badge{font-size:11px;background:var(--seal-soft);color:var(--seal);padding:1px 8px;border-radius:10px;letter-spacing:.1em}
-.note{font-size:12.5px;color:#7a746a;margin-top:8px}
-.empty{color:#8a8577;text-align:center;padding:22px;font-size:13.5px}
-footer.app{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#cfc9b8;font-size:12px;text-align:center;padding:6px;letter-spacing:.15em}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+body{background:var(--bg);color:var(--tx);
+  font-family:"Microsoft JhengHei","微軟正黑體","Noto Sans TC",sans-serif;
+  font-size:14px;line-height:1.55;min-height:100vh}
+::selection{background:rgba(30,127,158,.22)}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:13px;color:var(--tx);
+  background:#fff;border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+textarea{resize:vertical;min-height:64px}
+
+/* ── 頂列 ── */
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  padding:14px 22px;border-bottom:1px solid var(--line);
+  background:#fff;box-shadow:var(--shadow)}
+.brand h1{font-size:19px;letter-spacing:.06em}
+.brand h1 b{color:var(--accent)}
+.brand .sub{font-size:11.5px;color:var(--mut);letter-spacing:.14em;margin-top:2px}
+.spacer{flex:1}
+.btn{border:1px solid var(--line);background:#fff;color:var(--tx);
+  padding:8px 14px;border-radius:7px;font-size:13px;transition:border-color .15s,background .15s}
+.btn:hover{border-color:var(--accent);background:#f0f8fb}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.btn.primary:hover{background:#2694b6}
+.stamp{font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+
+/* ── 雲端同步狀態 ── */
+.sync{font-size:11.5px;padding:4px 11px;border-radius:20px;border:1px solid var(--line);
+  color:var(--mut);white-space:nowrap;background:#fff}
+.sync::before{content:"●";margin-right:5px;font-size:9px;vertical-align:1px}
+.sync.ok{color:var(--ok);border-color:rgba(31,157,96,.4);background:var(--ok-bg)}
+.sync.err{color:var(--hi);border-color:rgba(216,67,67,.4);background:var(--hi-bg)}
+.sync.busy{color:var(--accent);border-color:rgba(30,127,158,.4);background:rgba(30,127,158,.08)}
+@media (prefers-reduced-motion:no-preference){
+  .sync.busy::before{animation:blink 1s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+}
+
+/* ── 戰情帶 ── */
+.rail-wrap{padding:14px 22px 4px}
+.rail-title{font-size:11px;color:var(--mut);letter-spacing:.22em;margin-bottom:7px}
+.rail{display:flex;gap:4px;align-items:stretch;flex-wrap:wrap}
+.rail .grp{display:flex;gap:4px;align-items:stretch;padding:4px;border:1px dashed var(--line);border-radius:8px;background:#fbfcfe}
+.rail .grp .glabel{writing-mode:vertical-rl;font-size:10px;color:var(--dim);letter-spacing:.25em;padding:2px 1px;align-self:center}
+.blk{min-width:74px;padding:6px 8px;border-radius:6px;border:1px solid var(--line);
+  background:#fff;cursor:pointer;text-align:left;box-shadow:var(--shadow);
+  transition:transform .12s,border-color .12s}
+.blk:hover{transform:translateY(-2px);border-color:var(--accent)}
+.blk .nm{font-size:12px;font-weight:700;white-space:nowrap}
+.blk .st{font-size:10px;color:var(--mut);white-space:nowrap;margin-top:1px}
+.blk .lamp{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.blk.hi .lamp{background:var(--hi);box-shadow:0 0 6px rgba(216,67,67,.8)}
+.blk.mid .lamp{background:var(--mid);box-shadow:0 0 5px rgba(192,127,16,.6)}
+.blk.ok .lamp{background:var(--ok)}
+.blk.hi{border-color:rgba(216,67,67,.5);background:#fff6f6}
+@media (prefers-reduced-motion:no-preference){
+  .blk.hi .lamp{animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+}
+
+/* ── KPI ── */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;padding:14px 22px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:11px 14px;box-shadow:var(--shadow)}
+.kpi .v{font-family:var(--mono);font-size:26px;font-weight:700;line-height:1.1}
+.kpi .l{font-size:11.5px;color:var(--mut);margin-top:3px}
+.kpi.hi .v{color:var(--hi)} .kpi.mid .v{color:var(--mid)} .kpi.ok .v{color:var(--ok)} .kpi.ac .v{color:var(--accent)}
+
+/* ── 圖表區 ── */
+.charts{display:grid;grid-template-columns:270px 1fr 1fr;gap:10px;padding:0 22px 14px}
+@media(max-width:980px){.charts{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:13px 15px;box-shadow:var(--shadow)}
+.card h3{font-size:12px;color:var(--mut);letter-spacing:.12em;margin-bottom:10px;font-weight:400}
+.donut-wrap{display:flex;align-items:center;gap:14px}
+.legend{font-size:12px}
+.legend div{margin:3px 0;white-space:nowrap}
+.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:0}
+.hbar{margin:6px 0}
+.hbar .top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px}
+.hbar .top .n{font-family:var(--mono);color:var(--mut)}
+.hbar .tr{height:9px;background:#e8edf3;border-radius:5px;overflow:hidden}
+.hbar .fl{height:100%;border-radius:5px}
+
+/* ── 篩選與表格 ── */
+.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:2px 22px 10px}
+.tabs{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.tabs button{background:transparent;border:none;color:var(--mut);padding:7px 15px;font-size:13px;border-right:1px solid var(--line)}
+.tabs button:last-child{border-right:none}
+.tabs button.on{background:var(--accent);color:#fff;font-weight:700}
+.toolbar select{width:auto}
+.toolbar input[type=search]{width:210px}
+.tablewrap{padding:0 22px 26px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:1080px;background:#fff;
+  border:1px solid var(--line);border-radius:9px;box-shadow:var(--shadow)}
+th{position:sticky;top:0;background:var(--panel2);color:var(--mut);font-weight:400;
+  font-size:11.5px;letter-spacing:.06em;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #edf1f6;vertical-align:top}
+tbody tr{cursor:pointer;transition:background .1s}
+tbody tr:hover{background:#f2f8fb}
+tbody tr.stuck{background:rgba(216,67,67,.045)}
+.tag{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;white-space:nowrap}
+.tag.hi{background:var(--hi-bg);color:var(--hi);border:1px solid rgba(216,67,67,.35)}
+.tag.mid{background:var(--mid-bg);color:var(--mid);border:1px solid rgba(192,127,16,.35)}
+.tag.ok{background:var(--ok-bg);color:var(--ok);border:1px solid rgba(31,157,96,.35)}
+.tag.gy{background:rgba(138,151,168,.10);color:var(--mut);border:1px solid var(--line)}
+.tag.type-s{background:rgba(30,127,158,.09);color:var(--accent);border:1px solid rgba(30,127,158,.35)}
+.tag.type-d{background:rgba(200,105,40,.10);color:#b35f16;border:1px solid rgba(200,105,40,.35)}
+.days{font-family:var(--mono);font-weight:700}
+.days.hi{color:var(--hi)} .days.mid{color:var(--mid)} .days.ok{color:var(--mut)}
+.note{font-size:12px;color:var(--mut);max-width:340px}
+.esc{color:var(--hi);font-weight:700}
+.empty{padding:44px;text-align:center;color:var(--dim)}
+
+/* ── 提示帶 ── */
+.hintbar{margin:0 22px 12px;padding:9px 14px;border:1px solid var(--line);border-left:3px solid var(--accent);
+  border-radius:7px;font-size:12.5px;color:var(--mut);background:#fff;box-shadow:var(--shadow)}
+.hintbar b{color:var(--tx)}
+
+/* ── Modal ── */
+.overlay{position:fixed;inset:0;background:rgba(30,43,58,.4);display:none;z-index:40;
+  align-items:flex-start;justify-content:center;overflow:auto;padding:34px 14px}
+.overlay.show{display:flex}
+.modal{background:#fff;border:1px solid var(--line);border-radius:12px;width:min(880px,100%);
+  padding:20px 22px 24px;box-shadow:0 10px 40px rgba(22,38,60,.18)}
+.modal h2{font-size:16px;margin-bottom:4px}
+.modal .mh{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.modal .mh .spacer{flex:1}
+.close{background:none;border:none;color:var(--mut);font-size:21px;line-height:1;padding:4px 8px}
+.close:hover{color:var(--tx)}
+fieldset{border:1px solid var(--line);border-radius:9px;padding:13px 14px 15px;margin-bottom:13px}
+legend{font-size:11.5px;color:var(--accent);letter-spacing:.14em;padding:0 7px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:10px}
+.grid .full{grid-column:1/-1}
+.fld label{display:block;font-size:11.5px;color:var(--mut);margin-bottom:4px}
+.mfoot{display:flex;gap:10px;justify-content:flex-end;margin-top:4px}
+.btn.danger{border-color:rgba(216,67,67,.5);color:var(--hi)}
+.btn.danger:hover{background:rgba(216,67,67,.08)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:60;
+  background:#fff;border:1px solid var(--accent);color:var(--tx);
+  padding:10px 20px;border-radius:8px;font-size:13px;display:none;box-shadow:0 4px 18px rgba(22,38,60,.16)}
 </style>
 </head>
 <body>
-<header class="app">
-  <h1>單據辨識粘存系統</h1>
-  <span class="sub">收據影像 OCR ▸ 單據粘存單(AP21001R01) ▸ Excel 紀錄</span>
-  <span class="stamp">院 內 使 用</span>
+
+<header>
+  <div class="brand">
+    <h1>中央監控介接<b>戰情板</b></h1>
+    <div class="sub">社會住宅 BAS API 介接進度管理・住都中心</div>
+  </div>
+  <div class="spacer"></div>
+  <span class="sync" id="sync">連線中…</span>
+  <span class="stamp" id="stamp"></span>
+  <input type="file" id="fileIn" accept=".xlsx,.xls" hidden>
+  <button class="btn" onclick="loadCloud(true)" title="重新從 Google 試算表載入最新資料">☁ 雲端重載</button>
+  <button class="btn" onclick="document.getElementById('fileIn').click()">匯入 Excel</button>
+  <button class="btn" onclick="exportXlsx()">匯出 Excel</button>
+  <button class="btn" onclick="downloadTemplate()">下載範本</button>
+  <button class="btn primary" onclick="openModal(null)">＋ 新增案場</button>
 </header>
-<main>
 
-<!-- 使用說明 -->
-<section class="step" style="background:#fbfaf5">
-  <div class="step-head"><span class="step-no" style="background:var(--seal)">＊</span><h2>使用說明 — 兩種用法</h2></div>
-  <div class="step-body" style="font-size:14px">
-    <p style="margin-bottom:10px"><b>用法一:單據照片辨識(步驟 1 → 6 全部執行)</b><br>
-    依序完成:①填表頭資料 → ②上傳單據照片或 PDF → ③框選名稱與金額區域(框好可按「鎖定區域」固定) → ④選擇引擎執行辨識 → ⑤核對並修正辨識結果 → ⑥產出 Word 粘存單與 Excel 紀錄。</p>
-    <p><b>用法二:免拍照、直接手動輸入(直接跳到步驟 5 開始)</b><br>
-    不上傳任何照片,①填好表頭後直接到 <b>步驟 5</b> 按「＋手動新增一筆」逐筆輸入摘要與金額,再到 ⑥產出文件即可。步驟 2~4 全部略過。兩種用法也可混用:先辨識照片,再手動補上沒有單據的支出。</p>
+<div class="rail-wrap">
+  <div class="rail-title">戰情帶　SIMPLE → DETAILED → NEXT-YEAR　點擊案場檢視</div>
+  <div class="rail" id="rail"></div>
+</div>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="charts">
+  <div class="card">
+    <h3>風險分布（執行中案場）</h3>
+    <div class="donut-wrap"><svg id="donut" width="120" height="120" viewBox="0 0 120 120"></svg>
+      <div class="legend" id="donutLegend"></div></div>
   </div>
-</section>
+  <div class="card"><h3>處理狀態（執行中案場）</h3><div id="statusBars"></div></div>
+  <div class="card"><h3>卡關天數排行（狀態異動至今）</h3><div id="stuckBars"></div></div>
+</div>
 
-<!-- STEP 1 表頭 -->
-<section class="step">
-  <div class="step-head"><span class="step-no">1</span><h2>表頭資料</h2><span class="hint">將填入每張粘存單表頭</span></div>
-  <div class="step-body">
-    <div class="grid h5">
-      <div><label class="f">日期(民國)</label><input type="text" id="hDate" placeholder="115年07月04日"></div>
-      <div><label class="f">經手人</label><input type="text" id="hHandler" placeholder="例:謝禎謙"></div>
-      <div><label class="f">計畫編號</label><input type="text" id="hProject" placeholder="例:TSD110005"></div>
-      <div><label class="f">請購編號</label><input type="text" id="hReqno" placeholder="(可留空)"></div>
-      <div><label class="f">付款對象(個人)</label><input type="text" id="hPayee" placeholder="預設同經手人"></div>
+<div class="hintbar" id="hintbar">雲端模式：開啟時自動載入 Google 試算表最新資料，「儲存／刪除／匯入」後約 1 秒自動寫回雲端；多位承辦看到的是同一份資料。Excel 匯入匯出保留作為備份與週報用途，格式與院內管理表 V03 完全相容。</div>
+
+<div class="toolbar">
+  <div class="tabs" id="tabs"></div>
+  <select id="riskSel">
+    <option value="">全部風險</option><option>高風險</option><option>中風險</option><option>正常</option>
+  </select>
+  <select id="escSel"><option value="">升級處理：全部</option><option value="是">需升級</option></select>
+  <input type="search" id="q" placeholder="搜尋案場／廠商／問題…">
+</div>
+
+<div class="tablewrap">
+  <table>
+    <thead><tr>
+      <th>案場</th><th>介接類型</th><th>風險</th><th>目前處理狀態</th><th>卡關<br>天數</th>
+      <th>廠商配合</th><th>白名單</th><th>升級</th><th>本週異動說明</th><th>更新日</th>
+    </tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div class="empty" id="empty" style="display:none">沒有符合條件的案場。調整篩選，或按「＋ 新增案場」。</div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="mh">
+      <h2 id="mTitle">案場資料</h2><div class="spacer"></div>
+      <button class="close" onclick="closeModal()" aria-label="關閉">×</button>
     </div>
-    <div class="note">表頭會自動記住,下次開啟不必重填。</div>
-  </div>
-</section>
-
-<!-- STEP 2 上傳 -->
-<section class="step">
-  <div class="step-head"><span class="step-no">2</span><h2>上傳單據</h2><span class="hint">PNG / JPG / PDF,可一次多檔</span></div>
-  <div class="step-body">
-    <div class="drop" id="drop">點擊選擇檔案,或將檔案<b>拖曳到此處</b><br><span style="font-size:12px">PDF 每一頁視為一張單據</span></div>
-    <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.pdf" multiple hidden>
-    <div class="thumbs" id="thumbs"></div>
-  </div>
-</section>
-
-<!-- STEP 3 區域 -->
-<section class="step">
-  <div class="step-head"><span class="step-no">3</span><h2>設定辨識區域</h2><span class="hint">先點選要畫的欄位,再於影像上拖曳框選;或直接輸入座標</span></div>
-  <div class="step-body">
-    <div class="region-tools">
-      <div style="min-width:130px"><label class="f">每張影像筆數</label>
-        <select id="setCount"><option value="1">1 筆</option><option value="2">2 筆</option><option value="3">3 筆</option><option value="4">4 筆</option><option value="5">5 筆</option></select></div>
-      <div style="min-width:110px"><label class="f">目前編輯組別</label>
-        <select id="setSel"><option value="0">第 1 組</option></select></div>
-      <span class="rtag name active" id="tagName" role="button" tabindex="0"><span class="sw"></span>名稱(摘要)區域</span>
-      <span class="rtag amount" id="tagAmount" role="button" tabindex="0"><span class="sw"></span>金額區域</span>
-      <label style="display:flex;align-items:center;gap:6px;font-size:13px;margin-left:8px">
-        <input type="checkbox" id="perImage"> 此張使用個別區域(不影響其他單據)
-      </label>
-      <button class="btn-ghost" id="btnLock" style="margin-left:auto">🔓 鎖定區域</button>
-    </div>
-    <div class="note" style="margin:0 0 10px">一張影像若貼有多張收據,可切換「每張影像筆數」框選最多 5 組名稱+金額;每組會各成一筆紀錄。</div>
-    <div class="canvas-wrap"><canvas id="regionCanvas"></canvas></div>
-    <div id="noImgMsg" class="empty">尚未上傳單據 — 上傳後即可在此框選區域</div>
-
-    <div class="grid" style="grid-template-columns:1fr 1fr;gap:14px">
-      <div class="coord-block">
-        <h3><span class="sw" style="background:var(--ok)"></span>名稱(摘要)區域 — 像素座標</h3>
-        <div class="coords">
-          <div><label class="f">X(左)</label><input type="number" id="nX" min="0"></div>
-          <div><label class="f">Y(上)</label><input type="number" id="nY" min="0"></div>
-          <div><label class="f">寬度</label><input type="number" id="nW" min="1"></div>
-          <div><label class="f">高度</label><input type="number" id="nH" min="1"></div>
-        </div>
-      </div>
-      <div class="coord-block">
-        <h3><span class="sw" style="background:var(--amt)"></span>金額區域 — 像素座標</h3>
-        <div class="coords">
-          <div><label class="f">X(左)</label><input type="number" id="aX" min="0"></div>
-          <div><label class="f">Y(上)</label><input type="number" id="aY" min="0"></div>
-          <div><label class="f">寬度</label><input type="number" id="aW" min="1"></div>
-          <div><label class="f">高度</label><input type="number" id="aH" min="1"></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="tpl-row">
-      <div style="min-width:180px"><label class="f">已存區域範本 <span class="badge">同版式單據可重複套用</span></label>
-        <select id="tplSelect"><option value="">— 選擇範本 —</option></select></div>
-      <button class="btn-ghost" id="tplApply">套用</button>
-      <button class="btn-ghost" id="tplSave">另存目前區域…</button>
-      <button class="btn-ghost" id="tplDelete">刪除範本</button>
+    <form id="mForm" onsubmit="return false"></form>
+    <div class="mfoot">
+      <button class="btn danger" id="delBtn" onclick="delSite()">刪除案場</button>
+      <div class="spacer"></div>
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn primary" onclick="saveSite()">儲存</button>
     </div>
   </div>
-</section>
+</div>
 
-<!-- STEP 4 辨識 -->
-<section class="step">
-  <div class="step-head"><span class="step-no">4</span><h2>執行辨識</h2><span class="hint">全程由瀏覽器直接處理</span></div>
-  <div class="step-body">
-    <div class="grid" style="grid-template-columns:220px 1fr;gap:14px;margin-bottom:14px;align-items:end">
-      <div><label class="f">辨識引擎</label>
-        <select id="engine">
-          <option value="tess">Tesseract 最佳模型(離線,免費)</option>
-          <option value="claude">Claude API 視覺辨識(準確度最高)</option>
-          <option value="gemini">Google Gemini API 視覺辨識</option>
-        </select></div>
-      <div id="apiKeyRow" style="display:none"><label class="f">Anthropic API Key(僅存於本機瀏覽器)</label>
-        <input type="password" id="apiKey" placeholder="sk-ant-…"></div>
-      <div id="gemKeyRow" style="display:none"><label class="f">Gemini API Key(僅存於本機瀏覽器)</label>
-        <input type="password" id="gemKey" placeholder="AIza…"></div>
-    </div>
-    <div style="display:flex;gap:12px;flex-wrap:wrap">
-      <button class="btn-main" id="btnOcrAll">辨識全部單據</button>
-      <button class="btn-ghost" id="btnOcrOne">只辨識目前選取這張</button>
-    </div>
-    <div class="progress" id="prog"><i id="progBar"></i></div>
-    <div class="plog" id="plog"></div>
-  </div>
-</section>
+<div class="toast" id="toast"></div>
 
-<!-- STEP 5 結果 -->
-<section class="step">
-  <div class="step-head"><span class="step-no">5</span><h2>核對與修正</h2><span class="hint">辨識結果可直接修改;金額請確認無誤</span></div>
-  <div class="step-body">
-    <div class="grid" style="grid-template-columns:220px 200px auto auto auto;gap:10px;align-items:end;margin-bottom:12px;max-width:860px">
-      <div><label class="f">快速摘要詞</label>
-        <select id="quickText"></select></div>
-      <div><label class="f">辨識時自動帶入</label>
-        <select id="quickMode">
-          <option value="off">不自動帶入</option>
-          <option value="append">自動帶入(接在辨識文字後)</option>
-          <option value="replace">自動帶入(取代摘要)</option>
-        </select></div>
-      <button class="btn-ghost" id="quickApplyAll" title="將快速摘要詞帶入下方所有筆">帶入全部筆</button>
-      <button class="btn-ghost" id="quickAdd">＋自訂詞</button>
-      <button class="btn-ghost" id="quickDel" title="刪除選取的自訂詞">刪</button>
-    </div>
-    <div id="resWrap"><div class="empty">辨識完成後,結果會顯示在此;也可按下方「手動新增」直接輸入</div></div>
-    <div style="margin-top:12px"><button class="btn-ghost" id="btnManual">+ 手動新增一筆(免拍照)</button></div>
-    <div class="sumline" id="sumline" style="display:none">小計 <b id="sumSub" style="color:var(--ink)">0</b> 元&ensp;營業稅 <b id="sumTax" style="color:var(--amt)">0</b> 元&ensp;合計 <b id="sumAmt">0</b> 元 <span style="color:#7a746a;font-size:13px">(共 <span id="sumCnt">0</span> 筆,每 8 筆一張粘存單)</span></div>
-  </div>
-</section>
-
-<!-- STEP 6 匯出 -->
-<section class="step">
-  <div class="step-head"><span class="step-no">6</span><h2>產出文件</h2><span class="hint">Word 與院內範本同格式;Excel 含流水帳與粘存單兩種工作表</span></div>
-  <div class="step-body">
-    <div class="export-row" style="margin-bottom:12px">
-      <div style="min-width:220px"><label class="f">營業稅計算</label>
-        <select id="taxMode">
-          <option value="5">另計 5%(合計=小計+小計×5%)</option>
-          <option value="0">不另計(單據已含稅,合計=小計)</option>
-        </select></div>
-    </div>
-    <div class="export-row">
-      <button class="btn-seal" id="btnDocx">產出 Word 粘存單 (.docx)</button>
-      <button class="btn-seal" id="btnXlsx">產出 Excel 紀錄 (.xlsx)</button>
-      <span class="note" id="expNote"></span>
-    </div>
-  </div>
-</section>
-
-</main>
-<footer class="app">財團法人臺灣營建研究院 — 單據粘存單 AP21001R01</footer>
 <script>
-/* ===== 單據辨識粘存系統 v4:一張影像最多 5 組名稱+金額 ===== */
-const TEMPLATE_B64 = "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";
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-
-const $ = id => document.getElementById(id);
-const SET_COLORS = ["#2f6b4f","#1d5c86","#8a5a1f","#6b3f7d","#a63d4e"]; // 各組主色(名稱用實色,金額用同色系)
-
-function defaultSets(){
-  // 5 組預設位置,縱向錯開
-  const sets = [];
-  for(let i=0;i<5;i++){
-    const y = 0.06 + i*0.19;
-    sets.push({ name:{x:0.05,y:y,w:0.5,h:0.09}, amount:{x:0.6,y:y,w:0.35,h:0.09} });
-  }
-  return sets;
-}
-function normRegions(r){
-  // 相容舊版儲存格式 {name,amount} → {count:1,sets:[...]}
-  if(!r) return null;
-  if(r.sets) {
-    while(r.sets.length < 5) r.sets.push(JSON.parse(JSON.stringify(defaultSets()[r.sets.length])));
-    r.count = Math.min(5, Math.max(1, r.count||1));
-    return r;
-  }
-  if(r.name && r.amount){
-    const s = defaultSets(); s[0] = { name:r.name, amount:r.amount };
-    return { count:1, sets:s };
-  }
-  return null;
-}
-
-const state = {
-  images: [],   // {id,name,dataURL,w,h,regions:null|{count,sets[5]},results:null|[{summary,amount,note,cropN,cropA,rawA}],status}
-  manual: [],
-  sel: -1,
-  activeRegion: "name",
-  curSet: 0,
-  globalRegions: { count:1, sets: defaultSets() },
-  drag: null,
-  worker: null,
-  locked: false
+/* ═══════════════════════════════════════════════════════════════
+   雲端設定（Google Apps Script Web App）
+   1. 依 Code.gs 內說明部署後，把「網頁應用程式 URL」貼到 url
+      （形如 https://script.google.com/macros/s/AKfycb....../exec）
+   2. token 必須與 Code.gs 內的 TOKEN 一字不差
+   3. who 選填：填自己名字，寫回時會記錄在試算表「同步紀錄」頁
+   ※ url 留空 = 純本機模式，行為與原版完全相同
+   ═══════════════════════════════════════════════════════════════ */
+const CLOUD = {
+  url:   "https://script.google.com/macros/s/AKfycbyXTm60kcxVEW6g3cfLoSDnhD-lO22J_7JNTMXbxuPMcFYGlCL1fJGKucdNxwhm8buB/exec",
+  token: "hurc-2026",   // 與 Code.gs 的 TOKEN 一致
+  who:   ""             // ← 選填，例如 "Amara"，寫回時記錄在「同步紀錄」頁
 };
-
-/* ---------- 儲存 ---------- */
-async function stGet(k){ try{ const r = await window.storage.get(k); return r ? JSON.parse(r.value) : null; }catch(e){ return null; } }
-async function stSet(k,v){ try{ await window.storage.set(k, JSON.stringify(v)); }catch(e){} }
-
-/* ---------- 表頭 ---------- */
-function rocToday(){
-  const d = new Date();
-  return `${d.getFullYear()-1911}年${String(d.getMonth()+1).padStart(2,"0")}月${String(d.getDate()).padStart(2,"0")}日`;
+</script>
+<script>
+/* ═══════════ 欄位定義（與管理表 V03 逐欄對齊）═══════════ */
+const OPT = {
+  itype:["簡易介接","詳細介接","明年度規劃"],
+  accept:["已通過","(中心驗收)已通過","中心驗收","本院驗收中","尚未驗收"],
+  exec:["需介接整合BIM模型","需介接(延續一期)","簡要資訊不整合BIM","明年度規劃"],
+  mgmt:["規劃中","施工中","已進駐營運","移交中","移交中(驗收)"],
+  freq:["即時","60秒","2分鐘","5分鐘","10分鐘","15分鐘","每小時","每日","待確認"],
+  warranty:["","未過保","保固將到期(30天內)","已過保","待查"],
+  coop:["正常保固內配合","願意配合但緩慢","願意配合但需付費","正常配合但長期拖延","尚未實質回應","尚未聯繫","拒絕配合","待確認"],
+  wl:["已設定開通 114.34.131.175","審查中","還未開啟(已填防火牆申請表)","未申請"],
+  status:["尚未開始","需求確認中","串接開發中(文件補件)","串接開發中(商業卡關)","串接測試中","測試中","測試中(營運排障)","已完成待驗收","已完成已驗收","延宕中止"],
+  risk:["高風險","中風險","正常"],
+  api:["未驗收","驗收中","驗收通過","驗收退回"],
+  yn:["是","否"],
+};
+const COLS = [
+ {k:"code",     l:"案場代碼",           g:"基本資料"},
+ {k:"name",     l:"社會住宅名稱",        g:"基本資料"},
+ {k:"agency",   l:"主管機關",           g:"基本資料"},
+ {k:"itype",    l:"介接類型",           g:"基本資料", o:OPT.itype},
+ {k:"accept",   l:"案件驗收階段",        g:"基本資料", o:OPT.accept},
+ {k:"exec",     l:"案件執行範圍",        g:"基本資料", o:OPT.exec},
+ {k:"mgmt",     l:"案場管理階段",        g:"基本資料", o:OPT.mgmt},
+ {k:"sys",      l:"介接系統類型",        g:"介接規格"},
+ {k:"data",     l:"要收集的資料項目",     g:"介接規格", t:"ta"},
+ {k:"method",   l:"通訊協定/介接方式",    g:"介接規格"},
+ {k:"freq",     l:"資料頻率",           g:"介接規格", o:OPT.freq},
+ {k:"ba",       l:"BA模組/原廠",        g:"介接規格"},
+ {k:"vendor",   l:"系統整合/中控廠商",    g:"廠商", t:"ta"},
+ {k:"warranty", l:"是否已過保",          g:"廠商", o:OPT.warranty},
+ {k:"coop",     l:"廠商配合意願",        g:"廠商", o:OPT.coop},
+ {k:"contact",  l:"廠商窗口",           g:"廠商"},
+ {k:"wl",       l:"白名單/防火牆(中心)",  g:"承辦與資安", o:OPT.wl},
+ {k:"tcri",     l:"院內(TCRI)承辦",     g:"承辦與資安"},
+ {k:"owner",    l:"業主端承辦",          g:"承辦與資安"},
+ {k:"status",   l:"目前處理狀態",        g:"進度追蹤", o:OPT.status},
+ {k:"prev",     l:"上次處理狀態",        g:"進度追蹤", o:OPT.status},
+ {k:"sdate",    l:"狀態異動日期",        g:"進度追蹤", t:"date"},
+ {k:"stuck",    l:"卡關天數",           g:"進度追蹤", t:"calc"},
+ {k:"risk",     l:"風險燈號",           g:"進度追蹤", o:OPT.risk},
+ {k:"issues",   l:"遇到問題描述",        g:"進度追蹤", t:"ta"},
+ {k:"actions",  l:"因應對策/下一步行動",  g:"進度追蹤", t:"ta"},
+ {k:"due",      l:"預計完成日期",        g:"進度追蹤", t:"date"},
+ {k:"api",      l:"介接驗收狀態",        g:"進度追蹤", o:OPT.api},
+ {k:"esc",      l:"是否需升級處理",      g:"進度追蹤", o:OPT.yn},
+ {k:"week",     l:"本週異動說明",        g:"進度追蹤", t:"ta"},
+ {k:"udate",    l:"本次更新日期",        g:"進度追蹤", t:"date"},
+];
+</script>
+<script>
+/* ═══════════ 內建資料：115.07.06 現況（V03）——雲端連線失敗時的備援 ═══════════ */
+let sites = [
+{code:"HURC-保二",name:"保二安居",agency:"住都中心",itype:"簡易介接",accept:"(中心驗收)已通過",exec:"簡要資訊不整合BIM",mgmt:"移交中",sys:"中央監控BAS",data:"待確認",method:"待確認",freq:"待確認",ba:"待確認",vendor:"哲嘉、Robin",warranty:"",coop:"尚未實質回應",contact:"哲嘉、Robin",wl:"已設定開通 114.34.131.175",tcri:"Amara、禎謙",owner:"—",status:"需求確認中",prev:"需求確認中",sdate:"2026-06-02",risk:"高風險",issues:"2/25起索取NWD/文件，6/2、6/11、7/6多次催辦，廠商幾乎無回應，BA架構3問亦未答",actions:"建議由住都中心正式發函要求限期提供，否則無從往下作業",due:"",api:"未驗收",esc:"是",week:"7/6再催文件與BA資訊，廠商仍未回應(已催逾1個月)",udate:"2026-07-06"},
+{code:"HURC-慈文",name:"慈文安居",agency:"住都中心",itype:"簡易介接",accept:"(中心驗收)已通過",exec:"簡要資訊不整合BIM",mgmt:"移交中",sys:"中央監控BAS",data:"待確認",method:"待確認",freq:"待確認",ba:"待確認(微欣科技)",vendor:"微欣科技(呂雅涵、陳致佑、Eden)",warranty:"",coop:"正常保固內配合",contact:"陳致佑、Eden 張元誠、JT",wl:"還未開啟(已填防火牆申請表)",tcri:"Amara、禎謙",owner:"—",status:"需求確認中",prev:"需求確認中",sdate:"2026-06-03",risk:"高風險",issues:"6/2索取文件，僅6/3提供BIM+竣工圖，其餘文件與BA架構3問長期未回",actions:"7/6已再催並新增Eden，請廠商給各項文件交期；逾期建議中心發函",due:"",api:"未驗收",esc:"是",week:"7/6續催文件，微欣新增Eden協助，實質內容仍停滯",udate:"2026-07-06"},
+{code:"HURC-新都A",name:"新都安居A(台南新都心)",agency:"住都中心",itype:"簡易介接",accept:"(中心驗收)已通過",exec:"簡要資訊不整合BIM",mgmt:"移交中(驗收)",sys:"中央監控BAS",data:"目前僅移報故障/警報；需擴及全點位",method:"Modbus(原生無Open API，需開發)",freq:"待確認",ba:"西門子ET2000SP+永宏B1(求救)",vendor:"貿烽、吳枝松、Joey 陳怡菁",warranty:"",coop:"願意配合但需付費",contact:"吳枝松、貿烽",wl:"還未開啟(已填防火牆申請表)",tcri:"Amara、禎謙、Mayo",owner:"Mayo Lee(逸瑭)",status:"串接開發中(商業卡關)",prev:"需求確認中",sdate:"2026-06-22",risk:"高風險",issues:"全案僅Modbus，原生無JSON API；驗收需求書明訂須Open API介接JSON；6/22廠商稱API開放/點位/帳密權限需另洽業務報價",actions:"已引統包需求書要求開發Open API；需中心決策採購/報價，否則卡商業條件",due:"",api:"驗收中",esc:"是",week:"7/6再催API測試與程式文件，廠商立場仍為需報價才開放",udate:"2026-07-06"},
+{code:"HURC-延吉",name:"延吉好室",agency:"住都中心",itype:"簡易介接",accept:"已通過",exec:"簡要資訊不整合BIM",mgmt:"已進駐營運",sys:"中央監控BAS",data:"設備狀態/能耗等(依device id)",method:"平台輪詢(pull)+token",freq:"15分鐘",ba:"施耐德(Schneider)",vendor:"Kenyi 根溢 / MIS:KY Chen 冠宇",warranty:"",coop:"願意配合但緩慢",contact:"Kenyi 根溢、KY Chen 冠宇",wl:"已設定開通 114.34.131.175",tcri:"Amara、禎謙、小龜",owner:"—",status:"串接開發中(文件補件)",prev:"串接開發中(文件補件)",sdate:"2026-06-17",risk:"中風險",issues:"已提供設備ID表與curl取token指令，可取token；卡在裝置主類參數名稱表(需轉word)，撈值需此表對照；停車柵欄機已外包拆除",actions:"催Kenyi提供裝置主類參數名稱表word檔(稱7/7可提供)後即可撈值",due:"",api:"未驗收",esc:"否",week:"7/6催參數表word檔與權限，廠商回覆明日下載成word",udate:"2026-07-06"},
+{code:"HURC-美都",name:"美都安居(新亞新都)",agency:"住都中心",itype:"簡易介接",accept:"(中心驗收)已通過",exec:"簡要資訊不整合BIM",mgmt:"移交中",sys:"中央監控BAS",data:"IO點數/攝影機/設備狀態",method:"遠端連線抓取(機制待確認)",freq:"待確認",ba:"西門子",vendor:"蔡明憲、羅銘邦、陳予全",warranty:"",coop:"正常保固內配合",contact:"蔡明憲、羅銘邦",wl:"還未開啟(已填防火牆申請表)",tcri:"Amara、禎謙",owner:"—",status:"需求確認中",prev:"需求確認中",sdate:"2026-06-18",risk:"中風險",issues:"缺API文件、螢幕截圖(拍照模糊)、社宅母檔、消防編碼、通訊協定；API測試時間未定；母表載已提供帳密但LINE仍在索取，待確認",actions:"催提供帳密/API文件並敲定測試時間；確認是ba拋轉或平台抓取",due:"",api:"未驗收",esc:"否",week:"7/6續催5項文件與API測試時間，尚未回覆",udate:"2026-07-06"},
+{code:"HURC-五谷",name:"五谷好室A",agency:"住都中心",itype:"詳細介接",accept:"已通過",exec:"需介接整合BIM模型",mgmt:"施工中",sys:"中央監控BAS",data:"同萬華(webhook 26PH03)",method:"廠商拋轉(webhook push)json",freq:"待確認",ba:"祐寧 + 因特普科技(軟體)",vendor:"阿威(冷風)/祐寧、因特普科技",warranty:"",coop:"正常配合但長期拖延",contact:"阿威(冷風)、因特普科技",wl:"已設定開通 114.34.131.175",tcri:"Amara、禎謙、小龜",owner:"Hyman(中心)",status:"串接測試中",prev:"串接測試中",sdate:"2026-06-12",risk:"高風險",issues:"與萬華同批；webhook通道已建；點位清單與發報定義同樣未提供；設備標示不清有誤；API問題PPT待回覆",actions:"隨萬華一併催點位清單與API問題回覆",due:"",api:"未驗收",esc:"是",week:"7/6隨萬華一併催點位清單，仍未提供",udate:"2026-07-06"},
+{code:"HURC-萬華",name:"萬華安居AB",agency:"住都中心",itype:"詳細介接",accept:"已通過",exec:"需介接整合BIM模型",mgmt:"施工中",sys:"中央監控BAS",data:"弱電/門位/水箱蓋等狀態+數值點",method:"廠商拋轉(webhook push)json",freq:"狀態點發報傳/數值目標10分",ba:"祐寧 + 因特普科技(軟體)",vendor:"阿威(冷風)/祐寧、因特普科技",warranty:"",coop:"正常配合但長期拖延",contact:"阿威(冷風)、因特普科技",wl:"已設定開通 114.34.131.175",tcri:"Amara、禎謙、小龜",owner:"Hyman(中心)",status:"串接測試中",prev:"串接測試中",sdate:"2026-06-12",risk:"高風險",issues:"webhook已通、6/12可收測試數據；完整點位清單與發報定義自114年起長期未提供；BIM模型多處無建置；業主要求圖控全數據上傳",actions:"催阿威提供五谷/萬華點位清單與發報定義；與業主對齊數據範圍",due:"",api:"未驗收",esc:"是",week:"7/6續催點位清單，拖延逾一年仍未給完整清單",udate:"2026-07-06"},
+{code:"HURC-龍岡",name:"龍岡好室",agency:"住都中心",itype:"詳細介接",accept:"已通過",exec:"需介接(延續一期)",mgmt:"已進駐營運",sys:"中央監控BAS",data:"2203點：電表/水表/照明/家自/消防/對講警報",method:"平台輪詢(pull)",freq:"2分鐘",ba:"廣達 PORIS eXCon",vendor:"弱電-林達達/維運-長碁阿瑋、How",warranty:"",coop:"願意配合但緩慢",contact:"林達達、長碁阿瑋",wl:"已設定開通 114.34.131.175",tcri:"Amara、禎謙",owner:"—",status:"測試中(營運排障)",prev:"測試中",sdate:"2026-07-06",risk:"高風險",issues:"長期反覆斷線；現場拋轉API會自行斷線待修；水箱蓋反向(已解)、消防電梯連動誤報、對講13離線碼、住戶自拆機等",actions:"催林達達修復API自行斷線並提供時程；點位離線需長碁/對講廠商到場",due:"",api:"未驗收",esc:"是",week:"7/6續催API自行斷線修復進度，尚未提供時間",udate:"2026-07-06"},
+{code:"HURC-崇實",name:"左營崇實安居",agency:"住都中心",itype:"詳細介接",accept:"(中心驗收)已通過",exec:"需介接整合BIM模型",mgmt:"已進駐營運",sys:"中央監控BAS",data:"溫濕度/能耗/火警/住戶警報/CCTV",method:"平台輪詢(pull)+token",freq:"10分鐘",ba:"西門子(Web Service V7.0)",vendor:"建國工程(古小意)/西門子軟體(建華)",warranty:"",coop:"正常保固內配合",contact:"古小意、建華、Charley 建全",wl:"已設定開通 114.34.131.175",tcri:"Amara、禎謙",owner:"Kinmie(已退)",status:"測試中",prev:"串接開發中(文件補件)",sdate:"2026-05-19",risk:"中風險",issues:"已可讀值約1700點，點位重複/命名經廠商5/19紅字更正；5/19後久未確認正式穩定收數據",actions:"確認是否正式穩定收數據，OK即進驗收；系統限10連線注意token註銷",due:"2026-07-31",api:"未驗收",esc:"否",week:"近期無新進展，需回頭確認正式收數據狀態(停滯約7週)",udate:"2026-07-06"},
+{code:"HURC-富貴",name:"富貴好室",agency:"住都中心",itype:"明年度規劃",accept:"(中心驗收)已通過",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"待確認",method:"待確認",freq:"待確認",ba:"訊安智控",vendor:"佑寧(訊安智控)、阿威(冷風)、J.J.C.",warranty:"",coop:"尚未聯繫",contact:"佑寧、阿威(冷風)",wl:"還未開啟(已填防火牆申請表)",tcri:"Amara、禎謙",owner:"—",status:"尚未開始",prev:"尚未開始",sdate:"2026-06-03",risk:"中風險",issues:"6/3僅建群並拉入中控廠商，6/30新增宇吟，尚未索取文件或討論介接方式",actions:"啟動需求索取(比照他案清單)，確認BA模組與介接方式",due:"",api:"未驗收",esc:"否",week:"建群後停滯，尚未展開實質介接討論(明年度規劃)",udate:"2026-07-06"},
+{code:"HURC-明仁",name:"明仁好室",agency:"住都中心",itype:"明年度規劃",accept:"(中心驗收)已通過",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"發電機/總電錶/空調等(待補全)",method:"廠商拋轉(push)json",freq:"60秒",ba:"通航國際(保全+中控)",vendor:"通航國際(謝燿臣)",warranty:"",coop:"正常保固內配合",contact:"謝燿臣",wl:"還未開啟(已填防火牆申請表)",tcri:"Amara、禎謙",owner:"黃銘弘",status:"串接開發中(文件補件)",prev:"串接開發中(文件補件)",sdate:"2026-07-03",risk:"中風險",issues:"7/3交'住都要的資料.rar'但不齊：01需excel(現pdf)/02缺API串接文件/03螢幕截圖模糊/04設備點位僅發電機總電錶空調不完整",actions:"已提供龍岡母檔範本供參，請謝補齊四項；廠商多案場忙需給交期",due:"",api:"未驗收",esc:"否",week:"7/6逐項退回要求補件，廠商已認領01/03/04將補齊，待交期",udate:"2026-07-06"},
+{code:"HURC-鳳誠",name:"鳳誠A、鳳松安居",agency:"住都中心",itype:"明年度規劃",accept:"中心驗收",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"溫濕度/能耗/警報等(待確認)",method:"平台輪詢(pull)+token",freq:"10分鐘",ba:"西門子 PXC",vendor:"Ye Shawn、毛DER",warranty:"",coop:"正常保固內配合",contact:"Ye Shawn、毛DER",wl:"還未開啟(已填防火牆申請表)",tcri:"Amara、禎謙",owner:"Kinmie SUN明暉",status:"需求確認中",prev:"需求確認中",sdate:"2026-06-04",risk:"中風險",issues:"6/4已確認BA架構(西門子PXC/10分/token)，但I/O表/API文件/母檔等文件迄未提供",actions:"催廠商依清單提供文件，約定交付時間",due:"",api:"未驗收",esc:"否",week:"建群後除確認BA基本資料外無實質進展，文件停滯約1個月",udate:"2026-07-06"},
+{code:"HURC-斗六",name:"斗六好室",agency:"住都中心",itype:"明年度規劃",accept:"中心驗收",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"待確認",method:"待確認",freq:"待確認",ba:"待確認",vendor:"待確認",warranty:"",coop:"尚未聯繫",contact:"待確認",wl:"還未開啟(已填防火牆申請表)",tcri:"Amara、禎謙",owner:"—",status:"尚未開始",prev:"尚未開始",sdate:"",risk:"正常",issues:"明年度規劃案場，API尚未取得",actions:"114.12.30竣工/115.03.11複驗，依明年度排程啟動",due:"",api:"未驗收",esc:"否",week:"明年度規劃，API尚未取得",udate:"2026-07-06"},
+{code:"HURC-新市",name:"新市安居",agency:"住都中心",itype:"明年度規劃",accept:"中心驗收",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"待確認",method:"待確認",freq:"待確認",ba:"待確認",vendor:"待確認",warranty:"",coop:"尚未聯繫",contact:"待確認",wl:"還未開啟(已填防火牆申請表)",tcri:"Amara、禎謙",owner:"—",status:"尚未開始",prev:"尚未開始",sdate:"",risk:"正常",issues:"明年度規劃案場，API尚未取得",actions:"115.02.09竣工/115.04月驗收，依明年度排程啟動",due:"",api:"未驗收",esc:"否",week:"明年度規劃，API尚未取得",udate:"2026-07-06"},
+{code:"HURC-明駝",name:"明駝好室",agency:"住都中心",itype:"明年度規劃",accept:"中心驗收",exec:"明年度規劃",mgmt:"施工中",sys:"中央監控BAS",data:"待確認",method:"待確認",freq:"待確認",ba:"待確認",vendor:"待確認",warranty:"",coop:"尚未聯繫",contact:"待確認",wl:"還未開啟(已填防火牆申請表)",tcri:"Amara、禎謙",owner:"—",status:"尚未開始",prev:"尚未開始",sdate:"",risk:"正常",issues:"明年度規劃案場，尚未報竣工",actions:"115.04月辦理正式驗收後，依明年度排程啟動",due:"",api:"未驗收",esc:"否",week:"明年度規劃，尚未報竣工",udate:"2026-07-06"},
+{code:"HURC-海濱",name:"海濱好室",agency:"住都中心",itype:"明年度規劃",accept:"中心驗收",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"待確認",method:"待確認",freq:"待確認",ba:"待確認",vendor:"待確認",warranty:"",coop:"尚未聯繫",contact:"待確認",wl:"還未開啟(已填防火牆申請表)",tcri:"Amara、禎謙",owner:"—",status:"尚未開始",prev:"尚未開始",sdate:"",risk:"正常",issues:"明年度規劃案場，本年度暫不執行介接",actions:"待115.01.26竣工/03.17驗收後，依明年度排程啟動",due:"",api:"未驗收",esc:"否",week:"明年度規劃，本年度暫不執行",udate:"2026-07-06"},
+{code:"HURC-福山",name:"福山安居",agency:"住都中心",itype:"明年度規劃",accept:"中心驗收",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"待確認",method:"待確認",freq:"待確認",ba:"待確認",vendor:"待確認",warranty:"",coop:"尚未聯繫",contact:"待確認",wl:"還未開啟(已填防火牆申請表)",tcri:"Amara、禎謙",owner:"—",status:"尚未開始",prev:"尚未開始",sdate:"",risk:"正常",issues:"明年度規劃案場，API尚未取得",actions:"115.01.31竣工/115.03月驗收，依明年度排程啟動",due:"",api:"未驗收",esc:"否",week:"明年度規劃，API尚未取得",udate:"2026-07-06"},
+];
+</script>
+<script>
+/* ═══════════ 工具 ═══════════ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toISO(v){ /* Date | 2026/05/19 | 2026-05-19 | 115.07.06 → ISO */
+  if(!v) return "";
+  if(v instanceof Date && !isNaN(v))
+    return `${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,"0")}-${String(v.getDate()).padStart(2,"0")}`;
+  v = String(v).trim();
+  let m = v.match(/^(\d{3})[.\/](\d{1,2})[.\/](\d{1,2})$/);           // ROC
+  if(m) return `${+m[1]+1911}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`;
+  m = v.match(/^(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})/);              // 西元
+  if(m) return `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`;
+  return "";
 }
-const headerIds = ["hDate","hHandler","hProject","hReqno","hPayee"];
-async function loadHeader(){
-  const saved = await stGet("header");
-  if(saved) headerIds.forEach(id => { if(saved[id]) $(id).value = saved[id]; });
-  if(!$("hDate").value) $("hDate").value = rocToday();
-}
-function saveHeader(){
-  const o = {}; headerIds.forEach(id => o[id] = $(id).value);
-  stSet("header", o);
-}
-headerIds.forEach(id => $(id).addEventListener("change", saveHeader));
+function fmtROC(iso){ if(!iso) return "—";
+  const [y,m,d]=iso.split("-"); return `${+y-1911}.${m}.${d}`; }
+function stuckDays(s){ const a=toISO(s.sdate), b=toISO(s.udate);
+  if(!a||!b) return null;
+  return Math.round((new Date(b)-new Date(a))/86400000); }
+function riskCls(r){ return r==="高風險"?"hi":r==="中風險"?"mid":"ok"; }
+const RCOLOR={高風險:"var(--hi)",中風險:"var(--mid)",正常:"var(--ok)"};
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.style.display="block";
+  clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",2600); }
+const shortName = n => n.replace(/\(.*?\)/g,"").replace(/(安居|好室)$/,"").slice(0,6);
 
-/* ---------- 上傳 ---------- */
-const drop = $("drop"), fileInput = $("fileInput");
-drop.addEventListener("click", () => fileInput.click());
-drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("on"); });
-drop.addEventListener("dragleave", () => drop.classList.remove("on"));
-drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("on"); handleFiles(e.dataTransfer.files); });
-fileInput.addEventListener("change", () => { handleFiles(fileInput.files); fileInput.value = ""; });
+/* ═══════════ 渲染 ═══════════ */
+let fType="", fRisk="", fEsc="", fQ="";
+const TYPE_ORDER={"簡易介接":0,"詳細介接":1,"明年度規劃":2};
+const RISK_ORDER={"高風險":0,"中風險":1,"正常":2};
+function sorted(){ return [...sites].sort((a,b)=>
+  (TYPE_ORDER[a.itype]??9)-(TYPE_ORDER[b.itype]??9) ||
+  (RISK_ORDER[a.risk]??9)-(RISK_ORDER[b.risk]??9) ||
+  (stuckDays(b)??-1)-(stuckDays(a)??-1)); }
 
-async function handleFiles(files){
-  for(const f of files){
-    const ext = f.name.toLowerCase().split(".").pop();
-    if(ext === "pdf") await addPdf(f);
-    else if(["png","jpg","jpeg"].includes(ext)) await addImage(f);
+function render(){
+  $("#stamp").textContent = "資料基準日 " + fmtROC(latestUpdate());
+  renderRail(); renderKPI(); renderDonut(); renderStatusBars(); renderStuckBars(); renderTable();
+}
+function latestUpdate(){ let mx=""; sites.forEach(s=>{const d=toISO(s.udate); if(d>mx)mx=d;}); return mx; }
+
+function renderRail(){
+  const groups={"簡易介接":[],"詳細介接":[],"明年度規劃":[]};
+  sorted().forEach(s=>{ (groups[s.itype]||groups["明年度規劃"]).push(s); });
+  const gl={"簡易介接":"簡易","詳細介接":"詳細","明年度規劃":"明年度"};
+  $("#rail").innerHTML = Object.entries(groups).map(([g,arr])=> arr.length ? `
+    <div class="grp"><span class="glabel">${gl[g]}</span>${arr.map(s=>{
+      const i=sites.indexOf(s), d=stuckDays(s);
+      return `<button class="blk ${riskCls(s.risk)}" onclick="openModal(${i})" title="${esc(s.name)}｜${esc(s.status)}">
+        <div class="nm"><span class="lamp"></span>${esc(shortName(s.name))}</div>
+        <div class="st">${esc(s.status.replace(/\(.*?\)/,""))}${d!=null&&s.itype!=="明年度規劃"?"・"+d+"天":""}</div></button>`;
+    }).join("")}</div>`:"").join("");
+}
+
+function renderKPI(){
+  const act = sites.filter(s=>s.itype!=="明年度規劃");
+  const hi  = act.filter(s=>s.risk==="高風險").length;
+  const escN= act.filter(s=>s.esc==="是").length;
+  const st14= act.filter(s=>(stuckDays(s)??0)>14).length;
+  const wl  = sites.filter(s=>(s.wl||"").startsWith("已設定開通")).length;
+  const kp=[["ac",sites.length,"總案場數"],["ac",act.length,"執行中案場"],
+    ["hi",hi,"高風險"],["hi",escN,"需升級處理"],["mid",st14,"卡關>14天"],
+    ["ok",`${wl}/${sites.length}`,"白名單已開通"]];
+  $("#kpis").innerHTML = kp.map(([c,v,l])=>`<div class="kpi ${c}"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+}
+
+function renderDonut(){
+  const act = sites.filter(s=>s.itype!=="明年度規劃");
+  const cnt={高風險:0,中風險:0,正常:0}; act.forEach(s=>cnt[s.risk]=(cnt[s.risk]||0)+1);
+  const total=act.length||1, R=46, C=2*Math.PI*R; let off=0, segs="";
+  for(const [k,col] of Object.entries(RCOLOR)){
+    const frac=(cnt[k]||0)/total, len=frac*C;
+    if(frac>0){ segs+=`<circle r="${R}" cx="60" cy="60" fill="none" stroke="${col}" stroke-width="15"
+      stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"/>`; off+=len; }
   }
-  renderThumbs();
-  if(state.sel === -1 && state.images.length) selectImage(0);
-}
-function addImage(file){
-  return new Promise(res => {
-    const fr = new FileReader();
-    fr.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        state.images.push({ id: Date.now()+Math.random(), name:file.name, dataURL:fr.result, w:img.naturalWidth, h:img.naturalHeight, regions:null, results:null, status:"待辨識" });
-        res();
-      };
-      img.src = fr.result;
-    };
-    fr.readAsDataURL(file);
-  });
-}
-async function addPdf(file){
-  const buf = await file.arrayBuffer();
-  const pdf = await pdfjsLib.getDocument({data:buf}).promise;
-  for(let p=1; p<=pdf.numPages; p++){
-    const page = await pdf.getPage(p);
-    const vp = page.getViewport({scale:2.5});
-    const c = document.createElement("canvas");
-    c.width = vp.width; c.height = vp.height;
-    await page.render({canvasContext:c.getContext("2d"), viewport:vp}).promise;
-    state.images.push({ id: Date.now()+Math.random(), name:`${file.name} 第${p}頁`, dataURL:c.toDataURL("image/png"), w:c.width, h:c.height, regions:null, results:null, status:"待辨識" });
-  }
-}
-function renderThumbs(){
-  const t = $("thumbs"); t.innerHTML = "";
-  state.images.forEach((im,i) => {
-    const d = document.createElement("div");
-    d.className = "thumb" + (i===state.sel ? " sel" : "");
-    d.innerHTML = `<span class="st ${im.status==="完成"?"done":""}">${im.status}</span><button class="del" title="移除">×</button><img src="${im.dataURL}" alt=""><div class="cap">${im.name}</div>`;
-    d.querySelector("img").addEventListener("click", () => selectImage(i));
-    d.querySelector(".cap").addEventListener("click", () => selectImage(i));
-    d.querySelector(".del").addEventListener("click", e => { e.stopPropagation(); state.images.splice(i,1); if(state.sel>=state.images.length) state.sel = state.images.length-1; renderThumbs(); drawCanvas(); renderResults(); });
-    t.appendChild(d);
-  });
+  $("#donut").innerHTML = segs + `<text x="60" y="57" text-anchor="middle" fill="var(--tx)"
+    font-size="21" font-weight="700" font-family="var(--mono)">${act.length}</text>
+    <text x="60" y="74" text-anchor="middle" fill="var(--mut)" font-size="9.5">執行中</text>`;
+  $("#donutLegend").innerHTML = Object.entries(RCOLOR).map(([k,c])=>
+    `<div><span class="dot" style="background:${c}"></span>${k}　<b style="font-family:var(--mono)">${cnt[k]||0}</b></div>`).join("");
 }
 
-/* ---------- 區域畫布 ---------- */
-const canvas = $("regionCanvas"), ctx = canvas.getContext("2d");
-const imgCache = {};
-function curImage(){ return state.sel >= 0 ? state.images[state.sel] : null; }
-function curRegions(){
-  const im = curImage();
-  return (im && im.regions) ? im.regions : state.globalRegions;
-}
-function selectImage(i){
-  state.sel = i;
-  const im = curImage();
-  $("perImage").checked = !!(im && im.regions);
-  syncSetUI(); renderThumbs(); drawCanvas(); syncCoordInputs();
-}
-function getImg(im, cb){
-  if(imgCache[im.id]) return cb(imgCache[im.id]);
-  const img = new Image();
-  img.onload = () => { imgCache[im.id] = img; cb(img); };
-  img.src = im.dataURL;
-}
-function drawCanvas(){
-  const im = curImage();
-  $("noImgMsg").style.display = im ? "none" : "block";
-  canvas.parentElement.style.display = im ? "block" : "none";
-  if(!im) return;
-  getImg(im, img => {
-    const maxW = Math.min(1080, canvas.parentElement.clientWidth || 1080);
-    const scale = Math.min(1, maxW / im.w);
-    canvas.width = Math.round(im.w * scale);
-    canvas.height = Math.round(im.h * scale);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const R = curRegions();
-    for(let s=0; s<R.count; s++){
-      const col = SET_COLORS[s];
-      const activeSet = (s === state.curSet);
-      drawRegion(R.sets[s].name,  col, `名稱${R.count>1?s+1:""}`, activeSet && state.activeRegion==="name");
-      drawRegion(R.sets[s].amount, col, `金額${R.count>1?s+1:""}`, activeSet && state.activeRegion==="amount");
-    }
-    if(state.drag && state.drag.cur){
-      const d = state.drag;
-      ctx.save();
-      ctx.strokeStyle = SET_COLORS[state.curSet];
-      ctx.setLineDash([6,4]); ctx.lineWidth = 2;
-      ctx.strokeRect(Math.min(d.x0,d.cur.x), Math.min(d.y0,d.cur.y), Math.abs(d.cur.x-d.x0), Math.abs(d.cur.y-d.y0));
-      ctx.restore();
-    }
-  });
-}
-function drawRegion(r, color, label, active){
-  if(!r) return;
-  const x = r.x*canvas.width, y = r.y*canvas.height, w = r.w*canvas.width, h = r.h*canvas.height;
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = active ? 3.5 : 1.8;
-  if(!active) ctx.setLineDash([5,4]);
-  ctx.fillStyle = color + (active ? "2e" : "14");
-  ctx.fillRect(x,y,w,h); ctx.strokeRect(x,y,w,h);
-  ctx.setLineDash([]);
-  ctx.fillStyle = color;
-  ctx.font = (active?"bold ":"") + "12.5px 'Noto Sans TC'";
-  const tw = ctx.measureText(label).width + 10;
-  ctx.globalAlpha = active ? 1 : 0.75;
-  ctx.fillRect(x, Math.max(0,y-18), tw, 18);
-  ctx.fillStyle = "#fff";
-  ctx.fillText(label, x+5, Math.max(12.5,y-4.5));
-  ctx.restore();
-}
-function canvasPos(e){
-  const rc = canvas.getBoundingClientRect();
-  const px = (e.touches ? e.touches[0].clientX : e.clientX) - rc.left;
-  const py = (e.touches ? e.touches[0].clientY : e.clientY) - rc.top;
-  return { x: Math.max(0, Math.min(canvas.width, px)), y: Math.max(0, Math.min(canvas.height, py)) };
-}
-function dragStart(e){ if(!curImage() || state.locked) return; e.preventDefault(); const p = canvasPos(e); state.drag = {x0:p.x, y0:p.y, cur:null}; }
-function dragMove(e){ if(!state.drag) return; e.preventDefault(); state.drag.cur = canvasPos(e); drawCanvas(); }
-function dragEnd(e){
-  if(!state.drag) return;
-  const d = state.drag; state.drag = null;
-  if(!d.cur || Math.abs(d.cur.x-d.x0) < 6 || Math.abs(d.cur.y-d.y0) < 6){ drawCanvas(); return; }
-  const r = {
-    x: Math.min(d.x0,d.cur.x)/canvas.width,
-    y: Math.min(d.y0,d.cur.y)/canvas.height,
-    w: Math.abs(d.cur.x-d.x0)/canvas.width,
-    h: Math.abs(d.cur.y-d.y0)/canvas.height
-  };
-  setRegion(state.curSet, state.activeRegion, r);
-}
-canvas.addEventListener("mousedown", dragStart);
-canvas.addEventListener("mousemove", dragMove);
-window.addEventListener("mouseup", dragEnd);
-canvas.addEventListener("touchstart", dragStart, {passive:false});
-canvas.addEventListener("touchmove", dragMove, {passive:false});
-canvas.addEventListener("touchend", dragEnd);
-
-function targetRegions(){
-  // 依「個別區域」勾選決定寫入對象
-  const im = curImage();
-  if($("perImage").checked && im){
-    if(!im.regions) im.regions = JSON.parse(JSON.stringify(state.globalRegions));
-    return im.regions;
-  }
-  return state.globalRegions;
-}
-function setRegion(setIdx, which, r){
-  if(state.locked) return;
-  const R = targetRegions();
-  R.sets[setIdx][which] = r;
-  if(R === state.globalRegions) stSet("lastRegions", state.globalRegions);
-  drawCanvas(); syncCoordInputs();
-}
-$("perImage").addEventListener("change", () => {
-  const im = curImage(); if(!im) return;
-  if($("perImage").checked){ if(!im.regions) im.regions = JSON.parse(JSON.stringify(state.globalRegions)); }
-  else im.regions = null;
-  syncSetUI(); drawCanvas(); syncCoordInputs();
-});
-
-/* 筆數與組別 */
-function syncSetUI(){
-  const R = curRegions();
-  $("setCount").value = String(R.count);
-  const sel = $("setSel");
-  sel.innerHTML = "";
-  for(let s=0; s<R.count; s++){
-    const o = document.createElement("option");
-    o.value = s; o.textContent = `第 ${s+1} 組`;
-    sel.appendChild(o);
-  }
-  if(state.curSet >= R.count) state.curSet = R.count - 1;
-  sel.value = String(state.curSet);
-  // 組別下拉染色提示
-  sel.style.borderLeft = `5px solid ${SET_COLORS[state.curSet]}`;
-}
-$("setCount").addEventListener("change", () => {
-  if(state.locked){ syncSetUI(); return; }
-  const R = targetRegions();
-  R.count = Math.min(5, Math.max(1, parseInt($("setCount").value)||1));
-  if(R === state.globalRegions) stSet("lastRegions", state.globalRegions);
-  syncSetUI(); drawCanvas(); syncCoordInputs();
-});
-$("setSel").addEventListener("change", () => {
-  state.curSet = parseInt($("setSel").value)||0;
-  syncSetUI(); drawCanvas(); syncCoordInputs();
-});
-
-/* 名稱/金額切換 */
-function setActive(which){
-  state.activeRegion = which;
-  $("tagName").classList.toggle("active", which==="name");
-  $("tagAmount").classList.toggle("active", which==="amount");
-  drawCanvas();
-}
-["tagName","tagAmount"].forEach(id => {
-  const which = id === "tagName" ? "name" : "amount";
-  $(id).addEventListener("click", () => setActive(which));
-  $(id).addEventListener("keydown", e => { if(e.key==="Enter"||e.key===" "){ e.preventDefault(); setActive(which); } });
-});
-
-/* 座標輸入(套用於目前組別) */
-const coordMap = { name:["nX","nY","nW","nH"], amount:["aX","aY","aW","aH"] };
-function syncCoordInputs(){
-  const im = curImage(); if(!im) return;
-  const R = curRegions();
-  const set = R.sets[state.curSet];
-  for(const which in coordMap){
-    const r = set[which]; const [ix,iy,iw,ih] = coordMap[which].map($);
-    ix.value = Math.round(r.x*im.w); iy.value = Math.round(r.y*im.h);
-    iw.value = Math.round(r.w*im.w); ih.value = Math.round(r.h*im.h);
-  }
-}
-for(const which in coordMap){
-  coordMap[which].forEach(id => $(id).addEventListener("change", () => {
-    const im = curImage(); if(!im) return;
-    const [ix,iy,iw,ih] = coordMap[which].map($);
-    const r = {
-      x: Math.max(0, (+ix.value||0)/im.w),
-      y: Math.max(0, (+iy.value||0)/im.h),
-      w: Math.max(0.005, (+iw.value||1)/im.w),
-      h: Math.max(0.005, (+ih.value||1)/im.h)
-    };
-    setRegion(state.curSet, which, r);
-  }));
+function renderStatusBars(){
+  const act = sites.filter(s=>s.itype!=="明年度規劃");
+  const cnt={}; act.forEach(s=>cnt[s.status]=(cnt[s.status]||0)+1);
+  const mx=Math.max(1,...Object.values(cnt));
+  $("#statusBars").innerHTML = Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`
+    <div class="hbar"><div class="top"><span>${esc(k)}</span><span class="n">${v}</span></div>
+    <div class="tr"><div class="fl" style="width:${v/mx*100}%;background:var(--accent)"></div></div></div>`).join("")
+    || '<div class="empty" style="padding:14px">無執行中案場</div>';
 }
 
-/* ---------- 區域鎖定 ---------- */
-function applyLockUI(){
-  const L = state.locked;
-  $("btnLock").textContent = L ? "🔒 已鎖定(點擊解鎖)" : "🔓 鎖定區域";
-  $("btnLock").classList.toggle("locked", L);
-  canvas.parentElement.classList.toggle("locked", L);
-  ["nX","nY","nW","nH","aX","aY","aW","aH"].forEach(id => $(id).disabled = L);
-  $("setCount").disabled = L;
-  $("perImage").disabled = L;
-  $("tplApply").disabled = L;
-}
-$("btnLock").addEventListener("click", () => {
-  state.locked = !state.locked;
-  stSet("regionLocked", state.locked);
-  applyLockUI();
-});
-
-/* ---------- 區域範本 ---------- */
-async function refreshTplList(sel){
-  const list = (await stGet("regionTemplates")) || {};
-  const s = $("tplSelect");
-  s.innerHTML = '<option value="">— 選擇範本 —</option>';
-  Object.keys(list).forEach(n => {
-    const o = document.createElement("option"); o.value = n; o.textContent = n; s.appendChild(o);
-  });
-  if(sel) s.value = sel;
-}
-$("tplSave").addEventListener("click", async () => {
-  const n = prompt("範本名稱(例:中油發票、一頁四張收據):"); if(!n) return;
-  const list = (await stGet("regionTemplates")) || {};
-  list[n] = JSON.parse(JSON.stringify(curRegions()));
-  await stSet("regionTemplates", list);
-  refreshTplList(n);
-});
-$("tplApply").addEventListener("click", async () => {
-  if(state.locked){ alert("區域已鎖定,請先解鎖再套用範本"); return; }
-  const n = $("tplSelect").value; if(!n) return;
-  const list = (await stGet("regionTemplates")) || {};
-  const r = normRegions(list[n]);
-  if(r){ state.globalRegions = r; stSet("lastRegions", state.globalRegions); syncSetUI(); drawCanvas(); syncCoordInputs(); }
-});
-$("tplDelete").addEventListener("click", async () => {
-  const n = $("tplSelect").value; if(!n) return;
-  if(!confirm(`刪除範本「${n}」?`)) return;
-  const list = (await stGet("regionTemplates")) || {};
-  delete list[n];
-  await stSet("regionTemplates", list);
-  refreshTplList();
-});
-
-/* ---------- 影像裁切與前處理 ---------- */
-function cropDataURL(im, r, scaleUp){
-  const img = imgCache[im.id];
-  const sx = r.x*im.w, sy = r.y*im.h, sw = Math.max(4, r.w*im.w), sh = Math.max(4, r.h*im.h);
-  const k = scaleUp || 1;
-  const c = document.createElement("canvas");
-  c.width = Math.round(sw*k); c.height = Math.round(sh*k);
-  const cx = c.getContext("2d");
-  cx.imageSmoothingEnabled = true;
-  cx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
-  // 灰階 + Otsu 自動二值化
-  const d = cx.getImageData(0,0,c.width,c.height);
-  const px = d.data, N = c.width*c.height;
-  const gray = new Uint8Array(N), hist = new Array(256).fill(0);
-  for(let i=0;i<N;i++){
-    const g = Math.round(0.299*px[i*4]+0.587*px[i*4+1]+0.114*px[i*4+2]);
-    gray[i] = g; hist[g]++;
-  }
-  let sum = 0; for(let t=0;t<256;t++) sum += t*hist[t];
-  let sumB=0, wB=0, maxVar=0, thr=128;
-  for(let t=0;t<256;t++){
-    wB += hist[t]; if(!wB) continue;
-    const wF = N-wB; if(!wF) break;
-    sumB += t*hist[t];
-    const mB = sumB/wB, mF = (sum-sumB)/wF;
-    const v = wB*wF*(mB-mF)*(mB-mF);
-    if(v > maxVar){ maxVar = v; thr = t; }
-  }
-  for(let i=0;i<N;i++){
-    const v = gray[i] > thr ? 255 : 0;
-    px[i*4]=px[i*4+1]=px[i*4+2]=v;
-  }
-  cx.putImageData(d,0,0);
-  return c.toDataURL("image/png");
+function renderStuckBars(){
+  const act = sites.filter(s=>s.itype!=="明年度規劃")
+    .map(s=>({s,d:stuckDays(s)})).filter(x=>x.d!=null).sort((a,b)=>b.d-a.d).slice(0,8);
+  const mx=Math.max(1,...act.map(x=>x.d));
+  $("#stuckBars").innerHTML = act.map(({s,d})=>{
+    const col = d>14?"var(--hi)":d>7?"var(--mid)":"var(--ok)";
+    return `<div class="hbar"><div class="top"><span>${esc(shortName(s.name))}</span><span class="n">${d} 天</span></div>
+    <div class="tr"><div class="fl" style="width:${d/mx*100}%;background:${col}"></div></div></div>`;
+  }).join("") || '<div class="empty" style="padding:14px">尚無卡關資料</div>';
 }
 
-/* ---------- OCR 引擎 ---------- */
-async function getWorker(){
-  if(state.worker) return state.worker;
-  setLog("首次使用,正在下載繁中最佳精度模型(約 30MB,僅需一次)…");
-  state.worker = await Tesseract.createWorker(["chi_tra","eng"], 1, {
-    langPath: "https://tessdata.projectnaptha.com/4.0.0_best"
-  });
-  return state.worker;
+function renderTable(){
+  const q=fQ.toLowerCase();
+  const rows = sorted().filter(s=>
+    (!fType || s.itype===fType) && (!fRisk || s.risk===fRisk) && (!fEsc || s.esc===fEsc) &&
+    (!q || [s.name,s.code,s.vendor,s.contact,s.issues,s.week,s.ba].join("｜").toLowerCase().includes(q)));
+  $("#empty").style.display = rows.length?"none":"block";
+  $("#tbody").innerHTML = rows.map(s=>{
+    const i=sites.indexOf(s), d=stuckDays(s), planned=s.itype==="明年度規劃";
+    const dCls=d==null?"ok":d>14?"hi":d>7?"mid":"ok";
+    const tCls=s.itype==="簡易介接"?"type-s":s.itype==="詳細介接"?"type-d":"gy";
+    return `<tr class="${!planned&&d>14?'stuck':''}" onclick="openModal(${i})">
+      <td><b>${esc(s.name)}</b><div style="font-size:11px;color:var(--dim);font-family:var(--mono)">${esc(s.code)}</div></td>
+      <td><span class="tag ${tCls}">${esc(s.itype)}</span></td>
+      <td><span class="tag ${riskCls(s.risk)}">${esc(s.risk)}</span></td>
+      <td>${esc(s.status)}</td>
+      <td class="days ${dCls}">${planned||d==null?"—":d}</td>
+      <td>${esc(s.coop||"—")}</td>
+      <td style="font-size:12px">${(s.wl||"").startsWith("已設定開通")?'<span class="tag ok">已開通</span>':'<span class="tag gy">未開</span>'}</td>
+      <td>${s.esc==="是"?'<span class="esc">▲ 是</span>':"否"}</td>
+      <td class="note">${esc(s.week||"")}</td>
+      <td style="font-family:var(--mono);font-size:12px">${fmtROC(toISO(s.udate))}</td></tr>`;
+  }).join("");
 }
-function extractJson(text){
-  const t = String(text||"").replace(/```json|```/g,"").trim();
-  try{ return JSON.parse(t); }catch(e){}
-  const a = t.indexOf("{"), b = t.lastIndexOf("}");
-  if(a >= 0 && b > a){
-    try{ return JSON.parse(t.slice(a, b+1)); }catch(e){}
-  }
-  const ms = t.match(/"summary"\s*:\s*"([^"]*)"/);
-  const ma = t.match(/"amount"\s*:\s*"?([\d,\.]*)"?/);
-  if(ms || ma) return { summary: ms ? ms[1] : "", amount: ma ? ma[1] : "" };
-  throw new Error("模型回覆非 JSON 格式:" + t.slice(0,80));
+
+/* ═══════════ 篩選 ═══════════ */
+function buildTabs(){
+  const tabs=["","簡易介接","詳細介接","明年度規劃"];
+  $("#tabs").innerHTML = tabs.map(t=>`<button class="${fType===t?'on':''}"
+    onclick="fType='${t}';buildTabs();renderTable()">${t||"全部"}</button>`).join("");
 }
-const OCR_PROMPT = "任務:辨識收據影像中的文字並以 JSON 回覆。接下來提供兩張圖:第一張是收據的品名/摘要區域,第二張是金額區域。請只回覆 JSON,不要任何其他文字或markdown:{\"summary\":\"摘要文字(繁體中文,去除多餘空白)\",\"amount\":\"金額數字(只含阿拉伯數字,無逗號)\"}。若無法辨識該欄位,值填空字串。";
-async function claudeOcr(cropN, cropA){
-  const key = $("apiKey").value.trim();
-  if(!key) throw new Error("請先填入 Anthropic API Key");
-  const toMedia = u => ({ type:"image", source:{ type:"base64", media_type:"image/png", data:u.split(",")[1] } });
-  const resp = await fetch("https://api.anthropic.com/v1/messages", {
-    method:"POST",
-    headers:{
-      "Content-Type":"application/json",
-      "x-api-key": key,
-      "anthropic-version":"2023-06-01",
-      "anthropic-dangerous-direct-browser-access":"true"
-    },
-    body: JSON.stringify({
-      model:"claude-haiku-4-5",
-      max_tokens: 300,
-      messages:[{ role:"user", content:[ { type:"text", text: OCR_PROMPT }, toMedia(cropN), toMedia(cropA) ]}]
-    })
-  });
-  if(!resp.ok){
-    const err = await resp.text();
-    throw new Error("API 回應 " + resp.status + ":" + err.slice(0,140));
-  }
-  const data = await resp.json();
-  const text = data.content.map(b => b.type==="text" ? b.text : "").join("");
-  const j = extractJson(text);
-  return { summary: String(j.summary||"").replace(/\s+/g,"").trim(), amount: parseAmount(String(j.amount||"")) || String(j.amount||"").replace(/\D/g,"") };
+$("#riskSel").onchange=e=>{fRisk=e.target.value;renderTable()};
+$("#escSel").onchange=e=>{fEsc=e.target.value;renderTable()};
+$("#q").oninput=e=>{fQ=e.target.value;renderTable()};
+
+/* ═══════════ 編輯 Modal ═══════════ */
+let editIdx=null;
+function openModal(i){
+  editIdx=i;
+  const s = i==null ? Object.fromEntries(COLS.map(c=>[c.k,""])) : sites[i];
+  if(i==null){ s.agency="住都中心"; s.sys="中央監控BAS"; s.itype="簡易介接";
+    s.status="尚未開始"; s.prev="尚未開始"; s.risk="正常"; s.api="未驗收"; s.esc="否";
+    s.udate=new Date().toISOString().slice(0,10); }
+  $("#mTitle").textContent = i==null?"新增案場":"編輯案場："+s.name;
+  $("#delBtn").style.display = i==null?"none":"";
+  const groups={};
+  COLS.forEach(c=>{ (groups[c.g]=groups[c.g]||[]).push(c); });
+  $("#mForm").innerHTML = Object.entries(groups).map(([g,cols])=>`
+    <fieldset><legend>${g}</legend><div class="grid">${cols.map(c=>{
+      const v = c.t==="date" ? toISO(s[c.k]) : (s[c.k]??"");
+      if(c.t==="calc"){ const d=stuckDays(s);
+        return `<div class="fld"><label>${c.l}（自動）</label><input value="${d==null?"—":d+" 天"}" disabled></div>`; }
+      if(c.o) return `<div class="fld"><label>${c.l}</label><select data-k="${c.k}">
+        ${["",...c.o.filter(x=>x!=="")].map(o=>`<option value="${esc(o)}"${o===v?" selected":""}>${o||"—"}</option>`).join("")}</select></div>`;
+      if(c.t==="ta") return `<div class="fld full"><label>${c.l}</label><textarea data-k="${c.k}">${esc(v)}</textarea></div>`;
+      if(c.t==="date") return `<div class="fld"><label>${c.l}</label><input type="date" data-k="${c.k}" value="${v}"></div>`;
+      return `<div class="fld"><label>${c.l}</label><input data-k="${c.k}" value="${esc(v)}"></div>`;
+    }).join("")}</div></fieldset>`).join("");
+  $("#overlay").classList.add("show");
 }
-const GEMINI_MODELS = ["gemini-3.5-flash","gemini-2.5-flash","gemini-flash-latest"];
-let geminiModelIdx = 0;
-async function geminiOcr(cropN, cropA){
-  const key = $("gemKey").value.trim();
-  if(!key) throw new Error("請先填入 Gemini API Key");
-  const img = u => ({ inline_data:{ mime_type:"image/png", data:u.split(",")[1] } });
-  let resp;
-  for(; geminiModelIdx < GEMINI_MODELS.length; geminiModelIdx++){
-    resp = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_MODELS[geminiModelIdx] + ":generateContent", {
-      method:"POST",
-      headers:{ "Content-Type":"application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        contents:[{ parts:[ { text: OCR_PROMPT }, img(cropN), img(cropA) ]}],
-        generationConfig:{
-          temperature:0, maxOutputTokens:2048,
-          responseMimeType:"application/json",
-          responseSchema:{
-            type:"OBJECT",
-            properties:{
-              summary:{ type:"STRING", description:"第一張圖的品名/摘要文字,繁體中文,去除多餘空白" },
-              amount:{ type:"STRING", description:"第二張圖的金額,只含阿拉伯數字,無逗號" }
-            },
-            required:["summary","amount"]
-          }
-        }
-      })
+function closeModal(){ $("#overlay").classList.remove("show"); }
+$("#overlay").addEventListener("click",e=>{ if(e.target.id==="overlay") closeModal(); });
+function saveSite(){
+  const o = editIdx==null ? {} : sites[editIdx];
+  document.querySelectorAll("#mForm [data-k]").forEach(el=>o[el.dataset.k]=el.value.trim());
+  if(!o.name){ toast("請填寫社會住宅名稱"); return; }
+  if(editIdx==null) sites.push(o);
+  closeModal(); render(); toast(editIdx==null?"已新增案場："+o.name:"已更新："+o.name);
+  saveCloud();
+}
+function delSite(){
+  const s=sites[editIdx];
+  if(!confirm(`確定刪除「${s.name}」？刪除後會同步寫回雲端。`)) return;
+  sites.splice(editIdx,1); closeModal(); render(); toast("已刪除："+s.name);
+  saveCloud();
+}
+
+/* ═══════════ Excel 匯入／匯出／範本 ═══════════ */
+const XL_HEADERS = COLS.map(c=>({
+  code:"案場代碼",name:"社會住宅名稱",agency:"主管機關",itype:"介接類型",accept:"案件驗收階段",
+  exec:"案件執行範圍",mgmt:"案場管理階段",sys:"介接系統類型",data:"要收集的資料項目",
+  method:"通訊協定/介接方式",freq:"資料頻率",ba:"BA模組/原廠",vendor:"系統整合/中控廠商",
+  warranty:"是否已過保",coop:"廠商配合意願",contact:"廠商窗口",wl:"白名單/防火牆(中心)",
+  tcri:"院內(TCRI)承辦",owner:"業主端承辦",status:"目前處理狀態",prev:"上次處理狀態",
+  sdate:"狀態異動日期",stuck:"卡關天數",risk:"風險燈號",issues:"遇到問題描述",
+  actions:"因應對策/下一步行動",due:"預計完成日期",api:"介接驗收狀態",esc:"是否需升級處理",
+  week:"本週異動說明",udate:"本次更新日期"
+}[c.k]));
+
+/* 陣列(第一列為標題) → 案場物件陣列；Excel 匯入與雲端載入共用 */
+function parseAOA(aoa){
+  if(!aoa || !aoa.length) return null;
+  const head = (aoa[0]||[]).map(h=>String(h).replace(/\s/g,""));
+  const idxMap = XL_HEADERS.map(h=>head.indexOf(h.replace(/\s/g,"")));
+  if(idxMap[1]===-1) return null;                       // 找不到「社會住宅名稱」
+  const out=[];
+  for(let r=1;r<aoa.length;r++){
+    const row=aoa[r]; if(!row || !row[idxMap[1]]) continue;   // 名稱空白即跳過
+    const o={};
+    COLS.forEach((c,ci)=>{ if(c.k==="stuck")return;
+      let v = idxMap[ci]>-1 ? row[idxMap[ci]] : "";
+      if(c.t==="date") v = toISO(v);
+      o[c.k] = v==null?"":(v instanceof Date?toISO(v):String(v).trim());
     });
-    if(resp.status !== 404) break; // 404 = 該 Key 無此模型 → 換下一個
+    if(!o.itype) o.itype = o.exec==="簡要資訊不整合BIM"?"簡易介接":
+      (o.exec||"").startsWith("需介接")?"詳細介接":"明年度規劃";
+    out.push(o);
   }
-  if(!resp.ok){
-    const err = await resp.text();
-    let hint = "";
-    if(resp.status === 403 || resp.status === 400) hint = "(提示:若為舊的無限制標準金鑰,2026/6/19 起已被 Google 停用,請至 AI Studio 重新建立新金鑰)";
-    throw new Error("Gemini API 回應 " + resp.status + hint + ":" + err.slice(0,140));
-  }
-  const data = await resp.json();
-  const text = ((data.candidates||[])[0]?.content?.parts||[]).map(p => p.text||"").join("");
-  const j = extractJson(text);
-  return { summary: String(j.summary||"").replace(/\s+/g,"").trim(), amount: parseAmount(String(j.amount||"")) || String(j.amount||"").replace(/\D/g,"") };
-}
-function parseAmount(text){
-  const m = (text||"").replace(/[,，]/g,"").match(/\d+(\.\d+)?/g);
-  if(!m) return "";
-  let best = m.map(Number).filter(n => n < 10000000);
-  if(!best.length) return "";
-  return String(Math.round(best[best.length-1]));
-}
-function setLog(t){ $("plog").textContent = t; }
-function setProg(p){ $("prog").style.display = "block"; $("progBar").style.width = (p*100).toFixed(1)+"%"; }
-
-async function ocrPair(cropN, cropA){
-  const eng = $("engine").value;
-  if(eng === "claude") return claudeOcr(cropN, cropA);
-  if(eng === "gemini") return geminiOcr(cropN, cropA);
-  const worker = await getWorker();
-  await worker.setParameters({ tessedit_char_whitelist: "", tessedit_pageseg_mode: "7" });
-  const rn = await worker.recognize(cropN);
-  await worker.setParameters({ tessedit_char_whitelist: "0123456789.,NT$元 " });
-  const ra = await worker.recognize(cropA);
-  await worker.setParameters({ tessedit_char_whitelist: "" });
-  const rawA = (ra.data.text||"").trim();
-  return { summary:(rn.data.text||"").replace(/\s+/g,"").trim(), amount:parseAmount(rawA), rawA };
-}
-async function ocrImage(im, onSet){
-  await new Promise(res => getImg(im, res));
-  const R = (im.regions) ? im.regions : state.globalRegions;
-  const results = [];
-  for(let s=0; s<R.count; s++){
-    if(onSet) onSet(s, R.count);
-    const cropN = cropDataURL(im, R.sets[s].name, 3);
-    const cropA = cropDataURL(im, R.sets[s].amount, 3);
-    const r = await ocrPair(cropN, cropA);
-    // 多組模式下,整組空白(通常是該位置沒貼收據)自動略過
-    if(R.count > 1 && !r.summary && !r.amount) continue;
-    const entry = { summary:r.summary, amount:r.amount, note:"", cropN, cropA, rawA:r.rawA || r.amount };
-    applyQuick(entry);
-    results.push(entry);
-  }
-  im.results = results;
-  im.status = "完成";
-}
-$("engine").addEventListener("change", () => { syncKeyRows(); stSet("engine", $("engine").value); });
-$("apiKey").addEventListener("change", () => stSet("apiKey", $("apiKey").value));
-$("gemKey").addEventListener("change", () => stSet("gemKey", $("gemKey").value));
-function syncKeyRows(){
-  const v = $("engine").value;
-  $("apiKeyRow").style.display = v === "claude" ? "block" : "none";
-  $("gemKeyRow").style.display = v === "gemini" ? "block" : "none";
-}
-$("btnOcrAll").addEventListener("click", async () => {
-  if(!state.images.length){ alert("請先上傳單據"); return; }
-  $("btnOcrAll").disabled = $("btnOcrOne").disabled = true;
-  try{
-    for(let i=0;i<state.images.length;i++){
-      const im = state.images[i];
-      await ocrImage(im, (s,c) => {
-        setLog(`辨識中 ${i+1}/${state.images.length}:${im.name}` + (c>1 ? `(第 ${s+1}/${c} 組)` : ""));
-        setProg((i + s/c) / state.images.length);
-      });
-      renderThumbs(); renderResults();
-    }
-    setProg(1); setLog("辨識完成,請於下方核對結果。");
-  }catch(e){ setLog("辨識發生錯誤:" + e.message); }
-  $("btnOcrAll").disabled = $("btnOcrOne").disabled = false;
-});
-$("btnOcrOne").addEventListener("click", async () => {
-  const im = curImage(); if(!im){ alert("請先選取一張單據"); return; }
-  $("btnOcrAll").disabled = $("btnOcrOne").disabled = true;
-  try{
-    await ocrImage(im, (s,c) => { setLog(`辨識中:${im.name}` + (c>1 ? `(第 ${s+1}/${c} 組)` : "")); setProg((s+1)/c); });
-    setProg(1); setLog("辨識完成。");
-    renderThumbs(); renderResults();
-  }catch(e){ setLog("辨識發生錯誤:" + e.message); }
-  $("btnOcrAll").disabled = $("btnOcrOne").disabled = false;
-});
-
-/* ---------- 快速摘要詞 ---------- */
-const QUICK_DEFAULTS = ["組車加油","組車停車","會議聚餐"];
-let quickCustom = [];
-function renderQuickList(sel){
-  const s = $("quickText"); s.innerHTML = "";
-  [...QUICK_DEFAULTS, ...quickCustom].forEach(t => {
-    const o = document.createElement("option"); o.value = t; o.textContent = t; s.appendChild(o);
-  });
-  if(sel) s.value = sel;
-}
-function applyQuick(result){
-  const mode = $("quickMode").value;
-  if(mode === "off") return;
-  const t = $("quickText").value || "";
-  if(!t) return;
-  if(mode === "replace") result.summary = t;
-  else if(!result.summary.includes(t)) result.summary = result.summary + t;
-}
-$("quickAdd").addEventListener("click", async () => {
-  const t = prompt("新增自訂摘要詞:"); if(!t) return;
-  const v = t.trim();
-  if(!v || QUICK_DEFAULTS.includes(v) || quickCustom.includes(v)) return;
-  quickCustom.push(v);
-  await stSet("quickCustom", quickCustom);
-  renderQuickList(v);
-});
-$("quickDel").addEventListener("click", async () => {
-  const v = $("quickText").value;
-  if(QUICK_DEFAULTS.includes(v)){ alert("預設詞不可刪除"); return; }
-  const i = quickCustom.indexOf(v);
-  if(i < 0) return;
-  if(!confirm(`刪除自訂詞「${v}」?`)) return;
-  quickCustom.splice(i,1);
-  await stSet("quickCustom", quickCustom);
-  renderQuickList();
-});
-$("quickApplyAll").addEventListener("click", () => {
-  const t = $("quickText").value || "";
-  if(!t) return;
-  const mode = $("quickMode").value;
-  doneItems().forEach(it => {
-    if(mode === "replace") it.result.summary = t;
-    else if(!it.result.summary.includes(t)) it.result.summary = it.result.summary + t;
-  });
-  renderResults();
-});
-$("quickMode").addEventListener("change", () => stSet("quickMode", $("quickMode").value));
-$("quickText").addEventListener("change", () => stSet("quickSel", $("quickText").value));
-
-/* ---------- 結果表 ---------- */
-function doneItems(){
-  const flat = [];
-  state.images.forEach(im => {
-    (im.results||[]).forEach((r, si) => flat.push({ manual:false, img:im, setIdx:si, name: im.name + ((im.results.length>1)?`(第${si+1}組)`:""), result:r }));
-  });
-  state.manual.forEach(m => flat.push(m));
-  return flat;
-}
-function renderResults(){
-  const items = doneItems();
-  const w = $("resWrap");
-  if(!items.length){ w.innerHTML = '<div class="empty">辨識完成後,結果會顯示在此;也可按下方「手動新增」直接輸入</div>'; $("sumline").style.display = "none"; return; }
-  let html = '<div style="overflow-x:auto"><table class="res"><thead><tr><th style="width:36px">項次</th><th>名稱擷取影像</th><th style="min-width:180px">摘要(名稱)</th><th>金額擷取影像</th><th style="width:110px">金額(元)</th><th style="min-width:110px">備註</th><th style="width:40px"></th></tr></thead><tbody>';
-  items.forEach((it,i) => {
-    html += `<tr>
-      <td>${i+1}</td>
-      <td>${it.manual ? '<span class="badge">手動輸入</span>' : `<img class="crop-img" src="${it.result.cropN}" alt="" title="${escAttr(it.name)}">`}</td>
-      <td><input type="text" data-i="${i}" data-f="summary" value="${escAttr(it.result.summary)}"></td>
-      <td>${it.manual ? '' : `<img class="crop-img" src="${it.result.cropA}" alt="" title="${escAttr(it.result.rawA||'')}">`}</td>
-      <td><input type="text" class="amt-in" data-i="${i}" data-f="amount" value="${escAttr(it.result.amount)}"></td>
-      <td><input type="text" data-i="${i}" data-f="note" value="${escAttr(it.result.note)}"></td>
-      <td><button class="btn-ghost" data-clr="${i}" title="移除此筆" style="padding:3px 8px">✕</button></td>
-    </tr>`;
-  });
-  html += "</tbody></table></div>";
-  w.innerHTML = html;
-  w.querySelectorAll("input").forEach(inp => inp.addEventListener("input", e => {
-    const it = doneItems()[+e.target.dataset.i];
-    it.result[e.target.dataset.f] = e.target.value;
-    updateSum();
-  }));
-  w.querySelectorAll("[data-clr]").forEach(b => b.addEventListener("click", e => {
-    const it = doneItems()[+e.target.dataset.clr];
-    if(it.manual){
-      state.manual.splice(state.manual.indexOf(it), 1);
-    } else {
-      it.img.results.splice(it.setIdx, 1);
-      if(!it.img.results.length){ it.img.results = null; it.img.status = "待辨識"; }
-    }
-    renderThumbs(); renderResults();
-  }));
-  updateSum();
-}
-$("btnManual").addEventListener("click", () => {
-  const entry = { summary:"", amount:"", note:"", cropN:"", cropA:"", rawA:"" };
-  applyQuick(entry);
-  state.manual.push({ manual:true, name:"手動輸入", result: entry });
-  renderResults();
-  const inputs = $("resWrap").querySelectorAll('input[data-f="summary"]');
-  if(inputs.length) inputs[inputs.length-1].focus();
-});
-function taxRate(){ return ($("taxMode").value === "5") ? 0.05 : 0; }
-function updateSum(){
-  const items = doneItems();
-  const sub = items.reduce((s,it) => s + (parseInt(it.result.amount)||0), 0);
-  const tax = Math.round(sub * taxRate());
-  $("sumline").style.display = "flex";
-  $("sumSub").textContent = sub.toLocaleString();
-  $("sumTax").textContent = tax.toLocaleString();
-  $("sumAmt").textContent = (sub + tax).toLocaleString();
-  $("sumCnt").textContent = items.length;
-}
-$("taxMode").addEventListener("change", () => { stSet("taxMode", $("taxMode").value); updateSum(); });
-function escAttr(s){ return String(s||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); }
-function escXml(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
-
-/* ---------- 產出 Word ---------- */
-function digits7(n){
-  const out = ["","","","","","",""];
-  n = parseInt(n);
-  if(isNaN(n) || n <= 0) return out;
-  const s = String(Math.min(n, 9999999));
-  for(let i=0;i<s.length;i++) out[7-s.length+i] = s[i];
   return out;
 }
-function b64ToU8(b64){
-  const bin = atob(b64); const u = new Uint8Array(bin.length);
-  for(let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i);
-  return u;
-}
-const PAGEBREAK = '<w:p><w:pPr><w:widowControl/></w:pPr><w:r><w:br w:type="page"/></w:r></w:p>';
-async function buildDocx(){
-  const items = doneItems();
-  if(!items.length){ alert("尚無辨識結果"); return; }
-  saveHeader();
-  const zip = await JSZip.loadAsync(b64ToU8(TEMPLATE_B64));
-  const xml = await zip.file("word/document.xml").async("string");
-  const i1 = xml.indexOf("<w:p");
-  const k = xml.indexOf("AP21001R01A4");
-  const k2 = xml.indexOf("</w:p>", k) + 6;
-  const prefix = xml.slice(0, i1), block = xml.slice(i1, k2), suffix = xml.slice(k2);
 
-  const header = {
-    DATE: $("hDate").value || rocToday(),
-    HANDLER: $("hHandler").value || "",
-    PROJECT: $("hProject").value || "",
-    REQNO: $("hReqno").value || "",
-    PAYEE: $("hPayee").value || $("hHandler").value || ""
-  };
-  const pages = [];
-  for(let p=0; p*8 < items.length; p++){
-    const chunk = items.slice(p*8, p*8+8);
-    const m = { ...header, PAGENO: String(p+1) };
-    let sub = 0;
-    chunk.forEach((it,i) => {
-      const n = i+1;
-      m["S"+n] = escXml(it.result.summary);
-      m["R"+n] = escXml(it.result.note);
-      const amt = parseInt(it.result.amount)||0;
-      sub += amt;
-      digits7(amt).forEach((d,di) => m[`A${n}_${di}`] = d);
-    });
-    for(let n=chunk.length+1; n<=8; n++){
-      m["S"+n] = ""; m["R"+n] = "";
-      for(let di=0;di<7;di++) m[`A${n}_${di}`] = "";
-    }
-    const tax = Math.round(sub * taxRate());
-    digits7(sub).forEach((d,di) => m["SUB_"+di] = d);
-    digits7(tax).forEach((d,di) => m["TAX_"+di] = d);
-    digits7(sub + tax).forEach((d,di) => m["TOT_"+di] = d);
-    pages.push(block.replace(/\{\{(\w+)\}\}/g, (_,kk) => m[kk] !== undefined ? m[kk] : ""));
-  }
-  const newXml = prefix + pages.join(PAGEBREAK) + suffix;
-  zip.file("word/document.xml", newXml);
-  const blob = await zip.generateAsync({type:"blob", mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
-  downloadBlob(blob, `單據粘存單_${fileStamp()}.docx`);
-  $("expNote").textContent = `已產出 ${pages.length} 張粘存單(共 ${items.length} 筆)。`;
-}
-$("btnDocx").addEventListener("click", () => buildDocx().catch(e => alert("產出失敗:"+e.message)));
+$("#fileIn").onchange = async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{
+    const wb = XLSX.read(await f.arrayBuffer(), {cellDates:true});
+    const shName = wb.SheetNames.includes("介接進度追蹤") ? "介接進度追蹤" : wb.SheetNames[0];
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[shName], {header:1, defval:""});
+    const out = parseAOA(aoa);
+    if(out===null){ toast("找不到「社會住宅名稱」欄，請確認使用範本格式"); return; }
+    if(!out.length){ toast("沒有讀到任何案場列"); return; }
+    sites = out; render();
+    toast(`已匯入 ${out.length} 個案場（${f.name}），寫回雲端中…`);
+    saveCloud();
+  }catch(err){ console.error(err); toast("匯入失敗：檔案格式無法解析"); }
+  e.target.value="";
+};
 
-/* ---------- 產出 Excel ---------- */
-function buildXlsx(){
-  const items = doneItems();
-  if(!items.length){ alert("尚無辨識結果"); return; }
-  saveHeader();
-  const header = { date:$("hDate").value, handler:$("hHandler").value, project:$("hProject").value, reqno:$("hReqno").value };
+function rowsForExport(){
+  return sorted().map(s=>COLS.map(c=>{
+    if(c.k==="stuck"){ const d=stuckDays(s); return d==null?"":d; }
+    if(c.t==="date"){ const iso=toISO(s[c.k]); return iso?iso.replace(/-/g,"/"):""; }
+    return s[c.k]??"";
+  }));
+}
+function makeWB(dataRows){
   const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet([XL_HEADERS, ...dataRows]);
+  ws["!cols"] = COLS.map(c=>({wch:{name:18,issues:36,actions:32,week:30,data:22,vendor:20}[c.k]||13}));
+  ws["!freeze"] = {xSplit:2, ySplit:1};
+  XLSX.utils.book_append_sheet(wb, ws, "介接進度追蹤");
+  const optRows=[["欄位","有效選項（下拉）"]];
+  COLS.filter(c=>c.o).forEach(c=>optRows.push([c.l, c.o.filter(Boolean).join("、")]));
+  optRows.push(["卡關天數","自動計算＝本次更新日期−狀態異動日期，匯入時以系統重算為準"]);
+  optRows.push(["日期格式","支援 2026/07/06、2026-07-06、115.07.06（民國）三種寫法"]);
+  const ws2 = XLSX.utils.aoa_to_sheet(optRows);
+  ws2["!cols"]=[{wch:22},{wch:90}];
+  XLSX.utils.book_append_sheet(wb, ws2, "選項說明");
+  return wb;
+}
+function rocToday(){ const d=new Date();
+  return `${d.getFullYear()-1911}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}`; }
+function exportXlsx(){
+  XLSX.writeFile(makeWB(rowsForExport()), `中央監控介接管理表_${rocToday()}.xlsx`);
+  toast("已匯出目前資料");
+}
+function downloadTemplate(){
+  const ex = [
+    ["HURC-範例1","○○安居","住都中心","簡易介接","(中心驗收)已通過","簡要資訊不整合BIM","移交中","中央監控BAS","溫濕度/能耗/警報","平台輪詢(pull)+token","10分鐘","西門子","○○科技(王先生)","未過保","正常保固內配合","王先生","已設定開通 114.34.131.175","Amara、禎謙","中心 林○○","串接開發中(文件補件)","需求確認中","2026/06/20","","中風險","API文件尚未提供","催廠商提供並約定交期","2026/08/15","未驗收","否","本週已取得IO表，待API文件","2026/07/06"],
+    ["HURC-範例2","△△好室","住都中心","詳細介接","已通過","需介接整合BIM模型","已進駐營運","中央監控BAS","2000點：電表/照明/消防","廠商拋轉(webhook push)json","即時","施耐德","△△工程","已過保","願意配合但需付費","李小姐","還未開啟(已填防火牆申請表)","Amara、禎謙","—","串接測試中","串接開發中(文件補件)","2026/07/01","","高風險","過保後廠商要求報價","簽辦採購程序","","未驗收","是","報價單已收，簽辦中","2026/07/06"],
+  ];
+  XLSX.writeFile(makeWB(ex), "中央監控介接管理表_空白範本.xlsx");
+  toast("已下載空白範本（含2列示範＋選項說明頁）");
+}
 
-  const rows1 = [["日期","粘存單頁次","項次","摘要(名稱)","金額(元)","備註","計畫編號","請購編號","經手人","來源檔案"]];
-  items.forEach((it,i) => {
-    rows1.push([header.date, Math.floor(i/8)+1, (i%8)+1, it.result.summary, parseInt(it.result.amount)||0, it.result.note, header.project, header.reqno, header.handler, it.name]);
-  });
-  const subTotal = items.reduce((s,it)=>s+(parseInt(it.result.amount)||0),0);
-  let taxTotal = 0;
-  for(let p=0; p*8 < items.length; p++){
-    const pageSub = items.slice(p*8, p*8+8).reduce((s,it)=>s+(parseInt(it.result.amount)||0),0);
-    taxTotal += Math.round(pageSub * taxRate());
+/* ═══════════ 雲端同步（Google Apps Script Web App）═══════════ */
+function setSync(cls,msg){ const el=$("#sync"); el.className="sync "+(cls||""); el.textContent=msg; }
+function nowHM(){ return new Date().toLocaleTimeString("zh-TW",{hour12:false,hour:"2-digit",minute:"2-digit"}); }
+
+/* 讀取：開啟頁面或按「☁ 雲端重載」時呼叫 */
+async function loadCloud(manual){
+  if(!CLOUD.url){
+    setSync("","本機模式（未設定雲端）");
+    if(manual) toast("尚未設定 CLOUD.url，請依部署說明操作");
+    return;
   }
-  rows1.push(["","","","小計", subTotal,"","","","",""]);
-  rows1.push(["","","","營業稅" + (taxRate()?"(5%)":"(不另計)"), taxTotal,"","","","",""]);
-  rows1.push(["","","","合計", subTotal + taxTotal,"","","","",""]);
-  const ws1 = XLSX.utils.aoa_to_sheet(rows1);
-  ws1["!cols"] = [{wch:14},{wch:10},{wch:6},{wch:30},{wch:12},{wch:14},{wch:12},{wch:12},{wch:10},{wch:26}];
-  XLSX.utils.book_append_sheet(wb, ws1, "流水帳");
+  setSync("busy","雲端載入中…");
+  try{
+    const r = await fetch(CLOUD.url + "?token=" + encodeURIComponent(CLOUD.token) + "&t=" + Date.now());
+    const j = await r.json();
+    if(!j.ok) throw new Error(j.error || "server");
+    const out = parseAOA(j.aoa || []);
+    if(out && out.length){
+      sites = out; render();
+      setSync("ok","雲端已同步 " + nowHM());
+      if(manual) toast("已從雲端載入 " + out.length + " 個案場");
+    }else{
+      /* 雲端試算表還是空的（第一次使用）→ 詢問是否上傳本機資料初始化 */
+      setSync("ok","雲端已連線（試算表無資料）");
+      if(confirm("雲端試算表目前沒有資料。\n要把此頁目前的 " + sites.length + " 個案場上傳到雲端做為初始資料嗎？")){
+        pushCloud();
+      }
+    }
+  }catch(err){
+    console.error(err);
+    const why = err && err.message && err.message!=="Failed to fetch" ? err.message : "連線被拒(CORS/網路)";
+    setSync("err","載入失敗：" + why);
+    if(manual) toast("雲端載入失敗：" + why);
+  }
+}
 
-  const rows2 = [];
-  for(let p=0; p*8 < items.length; p++){
-    const chunk = items.slice(p*8, p*8+8);
-    rows2.push([`財團法人臺灣營建研究院單據粘存單${p+1}`]);
-    rows2.push([`日期:${header.date}`, "", `經手:${header.handler}`, "", `計畫編號:${header.project}`, "", `請購編號:${header.reqno}`]);
-    rows2.push(["項次","摘要","佰萬","拾萬","萬","仟","佰","拾","元","備註"]);
-    let sub = 0;
-    chunk.forEach((it,i) => {
-      const amt = parseInt(it.result.amount)||0; sub += amt;
-      rows2.push([i+1, it.result.summary, ...digits7(amt), it.result.note]);
+/* 寫回：儲存/刪除/匯入後自動觸發，1.2 秒防抖合併多次異動 */
+let pushTimer=null;
+function saveCloud(){
+  if(!CLOUD.url) return;                     // 本機模式不寫回
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(pushCloud, 1200);
+}
+async function pushCloud(){
+  if(!CLOUD.url) return;
+  setSync("busy","寫回雲端中…");
+  try{
+    /* Content-Type 用 text/plain 可避免瀏覽器 CORS 預檢，是 Apps Script 標準作法 */
+    const r = await fetch(CLOUD.url, {
+      method:"POST",
+      headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body: JSON.stringify({token:CLOUD.token, who:CLOUD.who, aoa:[XL_HEADERS, ...rowsForExport()]})
     });
-    for(let i=chunk.length;i<8;i++) rows2.push([i+1,"","","","","","","","",""]);
-    const pTax = Math.round(sub * taxRate());
-    rows2.push(["","小計", ...digits7(sub), ""]);
-    rows2.push(["","營業稅", ...digits7(pTax), ""]);
-    rows2.push(["","合計", ...digits7(sub + pTax), ""]);
-    rows2.push([]);
+    const j = await r.json();
+    if(!j.ok) throw new Error(j.error || "server");
+    setSync("ok","雲端已同步 " + nowHM());
+  }catch(err){
+    console.error(err);
+    const why = err && err.message && err.message!=="Failed to fetch" ? err.message : "連線被拒(CORS/網路)";
+    setSync("err","寫回失敗：" + why);
+    toast("寫回雲端失敗（" + why + "），此次異動僅在本頁——請先按「匯出 Excel」備份");
   }
-  const ws2 = XLSX.utils.aoa_to_sheet(rows2);
-  ws2["!cols"] = [{wch:6},{wch:30},{wch:5},{wch:5},{wch:5},{wch:5},{wch:5},{wch:5},{wch:5},{wch:14}];
-  XLSX.utils.book_append_sheet(wb, ws2, "粘存單格式");
-
-  const out = XLSX.write(wb, {type:"array", bookType:"xlsx"});
-  downloadBlob(new Blob([out], {type:"application/octet-stream"}), `單據紀錄_${fileStamp()}.xlsx`);
-  $("expNote").textContent = `已產出 Excel(流水帳 ${items.length} 筆 + 粘存單格式)。`;
-}
-$("btnXlsx").addEventListener("click", () => { try{ buildXlsx(); }catch(e){ alert("產出失敗:"+e.message); } });
-
-function fileStamp(){
-  const d = new Date();
-  const p = n => String(n).padStart(2,"0");
-  return `${d.getFullYear()-1911}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
-}
-function downloadBlob(blob, name){
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
 }
 
-/* ---------- 初始化 ---------- */
-(async function init(){
-  await loadHeader();
-  const lastR = normRegions(await stGet("lastRegions"));
-  if(lastR) state.globalRegions = lastR;
-  const eng = await stGet("engine");
-  if(eng) $("engine").value = eng;
-  const key = await stGet("apiKey");
-  if(key) $("apiKey").value = key;
-  const gkey = await stGet("gemKey");
-  if(gkey) $("gemKey").value = gkey;
-  quickCustom = (await stGet("quickCustom")) || [];
-  renderQuickList(await stGet("quickSel"));
-  const qm = await stGet("quickMode");
-  if(qm) $("quickMode").value = qm;
-  const tm = await stGet("taxMode");
-  if(tm !== null && tm !== undefined) $("taxMode").value = String(tm);
-  syncKeyRows();
-  syncSetUI();
-  state.locked = (await stGet("regionLocked")) === true;
-  applyLockUI();
-  refreshTplList();
-  window.addEventListener("resize", drawCanvas);
-})();
+/* 頁面關閉前若還有未送出的寫回，提醒使用者 */
+window.addEventListener("beforeunload", e=>{
+  if(pushTimer){ e.preventDefault(); e.returnValue=""; }
+});
 
+/* ═══════════ 啟動 ═══════════ */
+buildTabs(); render(); loadCloud();
 </script>
 </body>
 </html>
