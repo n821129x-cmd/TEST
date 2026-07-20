@@ -61,6 +61,37 @@ header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;
 .guide .gbody{padding:4px 17px 13px;font-size:12.5px;color:var(--mut);line-height:1.9}
 .guide .gbody b{color:var(--tx)}
 
+
+/* ── 分頁導覽 ── */
+.viewnav{display:flex;gap:8px;align-items:center;padding:10px 22px 0}
+.viewnav button{border:1px solid var(--line);background:#fff;color:var(--mut);
+  padding:8px 18px;border-radius:8px 8px 0 0;font-size:13.5px;border-bottom:none}
+.viewnav button.on{background:var(--accent);color:#fff;font-weight:700;border-color:var(--accent)}
+.viewnav .filelink{margin-left:auto;font-size:13px;color:var(--accent);text-decoration:none;
+  border:1px solid rgba(30,127,158,.4);padding:7px 14px;border-radius:8px;background:rgba(30,127,158,.06)}
+.viewnav .filelink:hover{background:rgba(30,127,158,.14)}
+/* ── 開發排程 ── */
+#viewSched{padding:12px 22px 30px}
+.notebar{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);
+  border-radius:9px;padding:13px 16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.notebar h3{font-size:12px;color:var(--mut);letter-spacing:.12em;margin-bottom:8px;font-weight:400}
+#noteView{font-size:13.5px;line-height:1.8;white-space:pre-wrap;color:var(--tx)}
+#noteMeta{font-size:11px;color:var(--dim);margin-top:7px;font-family:var(--mono)}
+#noteEdit textarea{min-height:110px;font-size:13.5px}
+.schedwrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:var(--shadow)}
+.schedwrap table{min-width:1100px;border:none;box-shadow:none}
+.scell{border:none;background:transparent;padding:0;text-align:left;font-size:12px;cursor:pointer;font-family:inherit}
+.scell .sb{display:inline-block;padding:2px 9px;border-radius:14px;font-size:11.5px;border:1px solid var(--line)}
+.scell:hover .sb{border-color:var(--accent)}
+.scell .sd{font-family:var(--mono);font-size:10.5px;color:var(--dim);margin-top:2px}
+.sb.ok{background:var(--ok-bg);color:var(--ok);border-color:rgba(31,157,96,.35)}
+.sb.hi{background:var(--hi-bg);color:var(--hi);border-color:rgba(216,67,67,.35)}
+.sb.mid{background:var(--mid-bg);color:var(--mid);border-color:rgba(192,127,16,.35)}
+.sb.gy{background:rgba(138,151,168,.10);color:var(--mut)}
+.pbar{width:120px;height:9px;background:#e8edf3;border-radius:5px;overflow:hidden;display:inline-block;vertical-align:middle}
+.pbar>div{height:100%;border-radius:5px}
+.pv{font-family:var(--mono);font-size:11px;color:var(--mut);margin-left:6px}
+
 /* ── 戰情帶 ── */
 .rail-wrap{padding:14px 22px 4px}
 .rail-title{font-size:11px;color:var(--mut);letter-spacing:.22em;margin-bottom:7px}
@@ -213,6 +244,7 @@ legend{font-size:11.5px;color:var(--accent);letter-spacing:.14em;padding:0 7px}
   <button class="btn auth-only" onclick="document.getElementById('fileIn').click()">匯入 Excel</button>
   <button class="btn auth-only" onclick="exportXlsx()">匯出 Excel</button>
   <button class="btn auth-only" onclick="downloadTemplate()">下載範本</button>
+  <button class="btn auth-only" onclick="openVersions()" title="檢視/載入每日保留版本">🕘 版本</button>
   <button class="btn auth-only" onclick="showSourceInfo()" title="檢視雲端試算表的來源帳號與位置">ℹ 資料來源</button>
   <button class="btn primary auth-only" onclick="openModal(null)">＋ 新增案場</button>
   <span id="userTag" style="display:none;font-size:12px;color:var(--accent);font-weight:700"></span>
@@ -229,9 +261,17 @@ legend{font-size:11.5px;color:var(--accent);letter-spacing:.14em;padding:0 7px}
     <b>快速輸入</b>：下方表格「本週異動說明」「承辦協助狀況」欄的 ✎ 按鈕可直接輸入，Ctrl+Enter 快速儲存，更新日自動設為今天。<br>
     <b>排序與篩選</b>：點表格欄位標題可排序（▲遞增→▼遞減→還原）；工具列可依介接類型、風險、升級、白名單組合篩選；搜尋框支援案場/廠商/承辦/問題描述。<br>
     <b>廠商對應案場</b>：同「廠商(統一名稱)」自動合併，點廠商名篩選、點案場開啟編輯。<br>
+    <b>分頁</b>:「開發排程與專案概況」顯示各案 5 階段查核狀態(社宅功能表)與即時介接進度，專案概況僅 n821129x 可編輯。<b>📂 共用檔案區</b>可開啟雲端資料夾檢視下載檔案。<b>🕘 版本</b>(登入)：每天保留最後版本，可載入舊版比對。<br>
     <b>Excel</b>：格式對齊管理表 V05，「匯出 Excel」供週報使用；匯入舊版 V03/V04 檔亦相容。
   </div>
 </details>
+
+
+<div class="viewnav">
+  <button class="on" id="navMain" onclick="switchView('main')">📊 介接戰情板</button>
+  <button id="navSched" onclick="switchView('sched')">🗓 開發排程與專案概況</button>
+  <a class="filelink" href="https://drive.google.com/drive/folders/1z2GuXi9p0VAX1Gu8KaJoxUGAWH9Wo1Oc" target="_blank" rel="noopener" title="開啟共用雲端資料夾，檢視與下載各案場檔案">📂 共用檔案區</a>
+</div>
 
 <div class="rail-wrap">
   <div class="rail-title">戰情帶　DETAILED → SIMPLE → NEXT-YEAR　點擊案場檢視</div>
@@ -306,6 +346,38 @@ legend{font-size:11.5px;color:var(--accent);letter-spacing:.14em;padding:0 7px}
 </div>
 
 
+
+<div id="viewSched" style="display:none">
+  <div class="notebar">
+    <h3>專案概況（所有人可檢視；僅 n821129x 登入後可編輯，內容儲存於雲端試算表）</h3>
+    <div id="noteView">載入中…</div>
+    <div id="noteMeta"></div>
+    <div id="noteEdit" style="display:none;margin-top:9px">
+      <textarea id="noteText" placeholder="輸入專案概況、排程重點、里程碑…"></textarea>
+      <div style="display:flex;justify-content:flex-end;gap:9px;margin-top:8px">
+        <button class="btn primary" onclick="saveNote()">儲存概況並同步</button>
+      </div>
+    </div>
+  </div>
+  <div class="rail-title" style="margin-bottom:7px">系統開發排程　各階段查核狀態（社宅功能表）＋即時介接進度　點任一格看列管事項</div>
+  <div class="schedwrap"><table>
+    <thead><tr><th>案場</th><th>驗收階段</th><th>BIM模型<br>現場比對</th><th>竣工交付表<br>核對</th><th>BIM元件材料<br>送審比對</th><th>中央監控<br>系統核對</th><th>監控系統<br>API介接</th><th>介接進度(即時)</th></tr></thead>
+    <tbody id="schedBody"></tbody>
+  </table></div>
+</div>
+
+<div class="overlay" id="verOverlay">
+  <div class="qmodal">
+    <h2>版本管理</h2>
+    <div class="qsub">每天最後一次寫回自動保留為當日版本（保留最近14天）。載入舊版僅供檢視比對——載入後若執行任何儲存動作，該舊版內容會寫回成為最新資料，請小心。</div>
+    <div id="verList" style="font-size:13px;max-height:300px;overflow:auto">讀取中…</div>
+    <div class="qfoot">
+      <button class="btn" onclick="loadCloud(true);$('#verOverlay').classList.remove('show')">↩ 回到最新</button>
+      <button class="btn" onclick="$('#verOverlay').classList.remove('show')">關閉</button>
+    </div>
+  </div>
+</div>
+
 <div class="overlay" id="loginOverlay">
   <div class="qmodal">
     <h2>登入</h2>
@@ -374,6 +446,7 @@ const COLS = [
  {k:"method",   l:"通訊協定/介接方式",    g:"介接規格"},
  {k:"freq",     l:"資料頻率",           g:"介接規格", o:OPT.freq},
  {k:"ba",       l:"BA模組/原廠",        g:"介接規格"},
+ {k:"files",    l:"介接及檔案概況",      g:"介接規格", t:"ta"},
  {k:"vendor",   l:"系統整合/中控廠商",    g:"廠商", t:"ta"},
  {k:"vgroup",   l:"廠商(統一名稱)",      g:"廠商"},
  {k:"warranty", l:"是否已過保",          g:"廠商", o:OPT.warranty},
@@ -400,23 +473,23 @@ const COLS = [
 <script>
 /* ═══════════ 內建資料：115.07.13 現況（V04）——雲端連線失敗時的備援 ═══════════ */
 let sites = [
-{code:"HURC-五谷",name:"五谷好室A",agency:"住都中心",itype:"詳細介接",accept:"已通過",exec:"需介接整合BIM模型",mgmt:"已進駐營運",sys:"中央監控BAS",data:"全點位介接",method:"廠商拋轉(webhook push)json",freq:"狀態點發報傳/數值目標10分",ba:"祐寧 + 因特普科技(軟體)",vendor:"阿威(冷風)/祐寧、因特普科技",vgroup:"祐寧/因特普(阿威)",warranty:"",coop:"正常配合但長期拖延",contact:"阿威(冷風)、因特普科技",wl:"已設定開通 114.34.131.175",status:"串接測試中",prev:"串接測試中",sdate:"2026-06-12",risk:"高風險",issues:"與萬華同批;webhook通道已建;點位清單與發報定義同樣未提供;設備標示不清有誤;API問題PPT待回覆",actions:"隨萬華一併催點位清單與API問題回覆",due:"",api:"驗收中",esc:"是",tcri:"Amara、禎謙、晏晨",week:"7/6隨萬華一併催點位清單,仍未提供",owner:"宇吟、昱妤",assist:"",udate:"2026-07-13"},
-{code:"HURC-萬華",name:"萬華安居AB",agency:"住都中心",itype:"詳細介接",accept:"已通過",exec:"需介接整合BIM模型",mgmt:"已進駐營運",sys:"中央監控BAS",data:"全點位介接",method:"廠商拋轉(webhook push)json",freq:"狀態點發報傳/數值目標10分",ba:"祐寧 + 因特普科技(軟體)",vendor:"阿威(冷風)/祐寧、因特普科技",vgroup:"祐寧/因特普(阿威)",warranty:"",coop:"正常配合但長期拖延",contact:"阿威(冷風)、因特普科技",wl:"已設定開通 114.34.131.175",status:"串接測試中",prev:"串接測試中",sdate:"2026-06-12",risk:"高風險",issues:"webhook已通、6/12可收測試數據;完整點位清單與發報定義自114年起長期未提供;BIM模型多處無建置;業主要求圖控全數據上傳",actions:"催阿威提供五谷/萬華點位清單與發報定義;與業主對齊數據範圍",due:"",api:"驗收中",esc:"是",tcri:"Amara、禎謙、晏晨",week:"7/6續催點位清單,拖延逾一年仍未給完整清單",owner:"宇吟、昱妤",assist:"",udate:"2026-07-13"},
-{code:"HURC-龍岡",name:"龍岡好室",agency:"住都中心",itype:"詳細介接",accept:"已通過",exec:"需介接(延續一期)",mgmt:"已進駐營運",sys:"中央監控BAS",data:"全點位介接",method:"平台輪詢(pull)",freq:"2分鐘",ba:"廣達 PORIS eXCon",vendor:"弱電-林達達/維運-長碁阿瑋、How",vgroup:"廣達×長碁(林達達)",warranty:"",coop:"願意配合但緩慢",contact:"林達達、長碁阿瑋",wl:"已設定開通 114.34.131.175",status:"測試中(營運排障)",prev:"測試中",sdate:"2026-07-06",risk:"高風險",issues:"長期反覆斷線;現場拋轉API會自行斷線待修;水箱蓋反向(已解)、消防電梯連動誤報、對講13離線碼、住戶自拆機等",actions:"催林達達修復API自行斷線並提供時程;點位離線需長碁/對講廠商到場",due:"",api:"驗收中",esc:"是",tcri:"Amara、禎謙、晏晨",week:"7/6續催API自行斷線修復進度,尚未提供時間",owner:"宇吟、昱妤",assist:"",udate:"2026-07-13"},
-{code:"HURC-崇實",name:"左營崇實安居",agency:"住都中心",itype:"詳細介接",accept:"(中心驗收)已通過",exec:"需介接整合BIM模型",mgmt:"已進駐營運",sys:"中央監控BAS",data:"全點位介接",method:"平台輪詢(pull)+token",freq:"10分鐘",ba:"西門子(Web Service V7.0)",vendor:"建國工程(古小意)/西門子軟體(建華)",vgroup:"建國工程×西門子",warranty:"",coop:"正常保固內配合",contact:"古小意、建華、Charley 建全",wl:"已設定開通 114.34.131.175",status:"測試中",prev:"串接開發中",sdate:"2026-07-13",risk:"正常",issues:"已可讀值約1700點,點位重複/命名經廠商5/19紅字更正;廠商持續配合中(先前配合過程未記錄於群組);進行正式收數據穩定性確認",actions:"確認正式穩定收數據後即進驗收;系統限10連線注意token註銷",due:"2026-07-31",api:"驗收中",esc:"否",tcri:"Amara、禎謙、晏晨",week:"補記:廠商持續配合進行中(非停滯);續確認收數據穩定性",owner:"宇吟、昱妤",assist:"",udate:"2026-07-13"},
-{code:"HURC-保二",name:"保二安居",agency:"住都中心",itype:"簡易介接",accept:"(中心驗收)已通過",exec:"簡要資訊不整合BIM",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"待確認",freq:"待確認",ba:"待確認",vendor:"哲嘉、Robin",vgroup:"哲嘉/Robin",warranty:"",coop:"尚未實質回應",contact:"哲嘉、Robin",wl:"已設定開通 114.34.131.175",status:"需求確認中",prev:"需求確認中",sdate:"2026-06-02",risk:"高風險",issues:"2/25起索取NWD/文件,6/2、6/11、7/6多次催辦,廠商幾乎無回應,BA架構3問亦未答",actions:"建議由住都中心正式發函要求限期提供,否則無從往下作業",due:"",api:"驗收中",esc:"是",tcri:"Amara、禎謙、晏晨",week:"7/6再催文件與BA資訊,廠商仍未回應(已催逾1個月)",owner:"宇吟、昱妤",assist:"",udate:"2026-07-13"},
-{code:"HURC-慈文",name:"慈文安居",agency:"住都中心",itype:"簡易介接",accept:"(中心驗收)已通過",exec:"簡要資訊不整合BIM",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"待確認",freq:"待確認",ba:"待確認(微欣科技)",vendor:"微欣科技(呂雅涵、陳致佑、Eden)",vgroup:"微欣科技",warranty:"",coop:"正常保固內配合",contact:"陳致佑、Eden 張元誠、JT",wl:"還未開啟(已填防火牆申請表)",status:"需求確認中",prev:"需求確認中",sdate:"2026-06-03",risk:"高風險",issues:"6/2索取文件,僅6/3提供BIM+竣工圖,其餘文件與BA架構3問長期未回",actions:"7/6已再催並新增Eden,請廠商給各項文件交期;逾期建議中心發函",due:"",api:"驗收中",esc:"是",tcri:"Amara、禎謙、晏晨",week:"7/6續催文件,微欣新增Eden協助,實質內容仍停滯",owner:"宇吟、昱妤",assist:"",udate:"2026-07-13"},
-{code:"HURC-新都A",name:"新都安居A(台南新都心)",agency:"住都中心",itype:"簡易介接",accept:"(中心驗收)已通過",exec:"簡要資訊不整合BIM",mgmt:"移交中(驗收)",sys:"中央監控BAS",data:"全點位介接",method:"Modbus(原生無Open API,需開發)",freq:"別案5秒(本案待定)",ba:"西門子ET2000SP+永宏B1(求救)",vendor:"貿烽、吳枝松、Joey 陳怡菁",vgroup:"貿烽(吳枝松)",warranty:"",coop:"願意配合但需付費",contact:"吳枝松、貿烽",wl:"還未開啟(已填防火牆申請表)",status:"串接開發中(商業卡關)",prev:"需求確認中",sdate:"2026-06-22",risk:"高風險",issues:"全案僅Modbus,原生無JSON API;驗收需求書明訂須Open API介接JSON;6/22廠商稱API開放/點位/帳密權限需另洽業務報價",actions:"已引統包需求書要求開發Open API;需中心決策採購/報價,否則卡商業條件",due:"",api:"驗收中",esc:"是",tcri:"Amara、禎謙、晏晨",week:"7/6再催API測試與程式文件,廠商立場仍為需報價才開放",owner:"宇吟、昱妤",assist:"",udate:"2026-07-13"},
-{code:"HURC-美都",name:"美都安居(新亞新都)",agency:"住都中心",itype:"簡易介接",accept:"(中心驗收)已通過",exec:"簡要資訊不整合BIM",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"遠端連線抓取(機制待確認)",freq:"待確認",ba:"西門子",vendor:"蔡明憲、羅銘邦、陳予全",vgroup:"蔡明憲/羅銘邦",warranty:"",coop:"正常保固內配合",contact:"蔡明憲、羅銘邦",wl:"還未開啟(已填防火牆申請表)",status:"需求確認中",prev:"需求確認中",sdate:"2026-06-18",risk:"中風險",issues:"缺API文件、螢幕截圖(拍照模糊)、社宅母檔、消防編碼、通訊協定;API測試時間未定;母表載已提供帳密但LINE仍在索取,待確認",actions:"催提供帳密/API文件並敲定測試時間;確認是ba拋轉或平台抓取",due:"",api:"驗收中",esc:"否",tcri:"Amara、禎謙、晏晨",week:"7/6續催5項文件與API測試時間,尚未回覆",owner:"宇吟、昱妤",assist:"",udate:"2026-07-13"},
-{code:"HURC-延吉",name:"延吉好室",agency:"住都中心",itype:"簡易介接",accept:"已通過",exec:"簡要資訊不整合BIM",mgmt:"已進駐營運",sys:"中央監控BAS",data:"全點位介接",method:"平台輪詢(pull)+token",freq:"15分鐘",ba:"施耐德(Schneider)",vendor:"Kenyi 根溢 / MIS:KY Chen 冠宇",vgroup:"根溢(Kenyi)",warranty:"",coop:"願意配合但緩慢",contact:"Kenyi 根溢、KY Chen 冠宇",wl:"已設定開通 114.34.131.175",status:"串接測試中",prev:"串接開發中",sdate:"2026-07-07",risk:"正常",issues:"7/7廠商已提供裝置主題參數名稱與參數代碼(整併於excel,未採線上權限);待院內確認後即可撈值;6/29詢問之token時效/是否每次重取尚待廠商回覆",actions:"小龜確認參數表與撈值測試(7/13已催);確認token時效與註銷機制",due:"",api:"驗收中",esc:"否",tcri:"Amara、禎謙、晏晨",week:"7/7廠商交付參數表excel;7/13催院內確認中,外部卡點已解",owner:"宇吟、昱妤",assist:"",udate:"2026-07-13"},
-{code:"HURC-富貴",name:"富貴好室",agency:"住都中心",itype:"明年度規劃",accept:"(中心驗收)已通過",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"待確認",freq:"待確認",ba:"訊安智控",vendor:"佑寧(訊安智控)、阿威(冷風)、J.J.C.",vgroup:"祐寧/因特普(阿威)",warranty:"",coop:"尚未聯繫",contact:"佑寧、阿威(冷風)",wl:"還未開啟(已填防火牆申請表)",status:"尚未開始",prev:"尚未開始",sdate:"2026-06-03",risk:"中風險",issues:"6/3僅建群並拉入中控廠商,6/30新增宇吟,尚未索取文件或討論介接方式",actions:"啟動需求索取(比照他案清單),確認BA模組與介接方式",due:"",api:"驗收中",esc:"否",tcri:"Amara、禎謙、晏晨",week:"確認列明年度規劃;建群後尚未展開實質介接討論",owner:"宇吟、昱妤",assist:"",udate:"2026-07-13"},
-{code:"HURC-鳳誠",name:"鳳誠A、鳳松安居",agency:"住都中心",itype:"明年度規劃",accept:"中心驗收",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"平台輪詢(pull)+token",freq:"10分鐘",ba:"西門子 PXC",vendor:"Ye Shawn、毛DER",vgroup:"Ye Shawn/毛DER",warranty:"",coop:"正常保固內配合",contact:"Ye Shawn、毛DER",wl:"還未開啟(已填防火牆申請表)",status:"需求確認中",prev:"需求確認中",sdate:"2026-06-04",risk:"中風險",issues:"6/4已確認BA架構(西門子PXC/10分/token),但I/O表/API文件/母檔等文件迄未提供",actions:"催廠商依清單提供文件,約定交付時間",due:"",api:"驗收中",esc:"否",tcri:"Amara、禎謙、晏晨",week:"確認列明年度規劃;已先確認BA架構(西門子PXC),文件依明年度排程索取",owner:"宇吟、昱妤",assist:"",udate:"2026-07-13"},
-{code:"HURC-明仁",name:"明仁好室",agency:"住都中心",itype:"明年度規劃",accept:"(中心驗收)已通過",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"廠商拋轉(push)json",freq:"60秒",ba:"通航國際(保全+中控)",vendor:"通航國際(謝燿臣)",vgroup:"通航國際",warranty:"",coop:"正常保固內配合",contact:"謝燿臣",wl:"還未開啟(已填防火牆申請表)",status:"串接開發中(文件補件)",prev:"串接開發中",sdate:"2026-07-03",risk:"中風險",issues:"7/3交'住都要的資料.rar'但不齊:01需excel(現pdf)/02缺API串接文件/03螢幕截圖模糊/04設備點位僅發電機總電錶空調不完整；API斷線問題尚未解決，廠商是說明可協助修正系統但還沒完成",actions:"已提供龍岡母檔範本供參,請謝補齊四項;廠商多案場忙需給交期",due:"",api:"驗收中",esc:"否",tcri:"Amara、禎謙、晏晨",week:"確認列明年度規劃;7/6文件退補件廠商已認領01/03/04,後續依明年度排程續辦",owner:"宇吟、昱妤",assist:"",udate:"2026-07-13"},
-{code:"HURC-斗六",name:"斗六好室",agency:"住都中心",itype:"明年度規劃",accept:"中心驗收",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"待確認",freq:"待確認",ba:"待確認",vendor:"待確認",vgroup:"待確認",warranty:"",coop:"尚未聯繫",contact:"待確認",wl:"還未開啟(已填防火牆申請表)",status:"尚未開始",prev:"尚未開始",sdate:"",risk:"正常",issues:"明年度規劃案場,API尚未取得",actions:"114.12.30竣工/115.03.11複驗,依明年度排程啟動",due:"",api:"未驗收",esc:"否",tcri:"Amara、禎謙、晏晨",week:"明年度規劃,API尚未取得",owner:"宇吟、昱妤",assist:"",udate:"2026-07-13"},
-{code:"HURC-新市",name:"新市安居",agency:"住都中心",itype:"明年度規劃",accept:"中心驗收",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"待確認",freq:"待確認",ba:"待確認",vendor:"待確認",vgroup:"待確認",warranty:"",coop:"尚未聯繫",contact:"待確認",wl:"還未開啟(已填防火牆申請表)",status:"尚未開始",prev:"尚未開始",sdate:"",risk:"正常",issues:"明年度規劃案場,API尚未取得",actions:"115.02.09竣工/115.04月驗收,依明年度排程啟動",due:"",api:"未驗收",esc:"否",tcri:"Amara、禎謙、晏晨",week:"明年度規劃,API尚未取得",owner:"宇吟、昱妤",assist:"",udate:"2026-07-13"},
-{code:"HURC-明駝",name:"明駝好室",agency:"住都中心",itype:"明年度規劃",accept:"中心驗收",exec:"明年度規劃",mgmt:"施工中",sys:"中央監控BAS",data:"全點位介接",method:"待確認",freq:"待確認",ba:"待確認",vendor:"待確認",vgroup:"待確認",warranty:"",coop:"尚未聯繫",contact:"待確認",wl:"還未開啟(已填防火牆申請表)",status:"尚未開始",prev:"尚未開始",sdate:"",risk:"正常",issues:"明年度規劃案場,尚未報竣工",actions:"115.04月辦理正式驗收後,依明年度排程啟動",due:"",api:"未驗收",esc:"否",tcri:"Amara、禎謙、晏晨",week:"明年度規劃,尚未報竣工",owner:"宇吟、昱妤",assist:"",udate:"2026-07-13"},
-{code:"HURC-海濱",name:"海濱好室",agency:"住都中心",itype:"明年度規劃",accept:"中心驗收",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"待確認",freq:"待確認",ba:"待確認",vendor:"待確認",vgroup:"待確認",warranty:"",coop:"尚未聯繫",contact:"待確認",wl:"還未開啟(已填防火牆申請表)",status:"尚未開始",prev:"尚未開始",sdate:"",risk:"正常",issues:"明年度規劃案場,本年度暫不執行介接",actions:"待115.01.26竣工/03.17驗收後,依明年度排程啟動",due:"",api:"未驗收",esc:"否",tcri:"Amara、禎謙、晏晨",week:"明年度規劃,本年度暫不執行",owner:"宇吟、昱妤",assist:"",udate:"2026-07-13"},
-{code:"HURC-福山",name:"福山安居",agency:"住都中心",itype:"明年度規劃",accept:"中心驗收",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"待確認",freq:"待確認",ba:"待確認",vendor:"待確認",vgroup:"待確認",warranty:"",coop:"尚未聯繫",contact:"待確認",wl:"還未開啟(已填防火牆申請表)",status:"尚未開始",prev:"尚未開始",sdate:"",risk:"正常",issues:"明年度規劃案場,API尚未取得",actions:"115.01.31竣工/115.03月驗收,依明年度排程啟動",due:"",api:"未驗收",esc:"否",tcri:"Amara、禎謙、晏晨",week:"明年度規劃,API尚未取得",owner:"宇吟、昱妤",assist:"",udate:"2026-07-13"},
+{code:"HURC-五谷",name:"五谷好室A",agency:"住都中心",itype:"詳細介接",accept:"已通過",exec:"需介接整合BIM模型",mgmt:"已進駐營運",sys:"中央監控BAS",data:"全點位介接",method:"廠商拋轉(webhook push)json",freq:"狀態點發報傳/數值目標10分",ba:"祐寧 + 因特普科技(軟體)",vendor:"阿威(冷風)/祐寧、因特普科技",vgroup:"祐寧/因特普(阿威)",warranty:"",coop:"正常配合但長期拖延",contact:"阿威(冷風)、因特普科技",wl:"已設定開通 114.34.131.175",status:"串接測試中",prev:"串接測試中",sdate:"2026-06-12",risk:"高風險",issues:"與萬華同批;webhook通道已建;點位清單與發報定義同樣未提供;設備標示不清有誤;API問題PPT待回覆",actions:"隨萬華一併催點位清單與API問題回覆",due:"",api:"驗收中",esc:"是",tcri:"Amara、禎謙、晏晨",week:"7/6隨萬華一併催點位清單,仍未提供",owner:"宇吟、昱妤",assist:"",files:"【115.4.15】已提供:社宅母檔、API程式(確認中)、監控截圖(未製成文件)。未提供:操作手冊、CCTV IP列表、消防編碼表、中央監控/CCTV帳密",udate:"2026-07-13"},
+{code:"HURC-萬華",name:"萬華安居AB",agency:"住都中心",itype:"詳細介接",accept:"已通過",exec:"需介接整合BIM模型",mgmt:"已進駐營運",sys:"中央監控BAS",data:"全點位介接",method:"廠商拋轉(webhook push)json",freq:"狀態點發報傳/數值目標10分",ba:"祐寧 + 因特普科技(軟體)",vendor:"阿威(冷風)/祐寧、因特普科技",vgroup:"祐寧/因特普(阿威)",warranty:"",coop:"正常配合但長期拖延",contact:"阿威(冷風)、因特普科技",wl:"已設定開通 114.34.131.175",status:"串接測試中",prev:"串接測試中",sdate:"2026-06-12",risk:"高風險",issues:"webhook已通、6/12可收測試數據;完整點位清單與發報定義自114年起長期未提供;BIM模型多處無建置;業主要求圖控全數據上傳",actions:"催阿威提供五谷/萬華點位清單與發報定義;與業主對齊數據範圍",due:"",api:"驗收中",esc:"是",tcri:"Amara、禎謙、晏晨",week:"7/6續催點位清單,拖延逾一年仍未給完整清單",owner:"宇吟、昱妤",assist:"",files:"【115.4.15】已提供:社宅母檔、API程式(確認中)、監控截圖(未製成文件)。未提供:操作手冊、CCTV IP列表、消防編碼表、中央監控/CCTV帳密",udate:"2026-07-13"},
+{code:"HURC-龍岡",name:"龍岡好室",agency:"住都中心",itype:"詳細介接",accept:"已通過",exec:"需介接(延續一期)",mgmt:"已進駐營運",sys:"中央監控BAS",data:"全點位介接",method:"平台輪詢(pull)",freq:"2分鐘",ba:"廣達 PORIS eXCon",vendor:"弱電-林達達/維運-長碁阿瑋、How",vgroup:"廣達×長碁(林達達)",warranty:"",coop:"願意配合但緩慢",contact:"林達達、長碁阿瑋",wl:"已設定開通 114.34.131.175",status:"測試中(營運排障)",prev:"測試中",sdate:"2026-07-06",risk:"高風險",issues:"長期反覆斷線;現場拋轉API會自行斷線待修;水箱蓋反向(已解)、消防電梯連動誤報、對講13離線碼、住戶自拆機等",actions:"催林達達修復API自行斷線並提供時程;點位離線需長碁/對講廠商到場",due:"",api:"驗收中",esc:"是",tcri:"Amara、禎謙、晏晨",week:"7/6續催API自行斷線修復進度,尚未提供時間",owner:"宇吟、昱妤",assist:"",files:"【114.04】已介接(114年4月)",udate:"2026-07-13"},
+{code:"HURC-崇實",name:"左營崇實安居",agency:"住都中心",itype:"詳細介接",accept:"(中心驗收)已通過",exec:"需介接整合BIM模型",mgmt:"已進駐營運",sys:"中央監控BAS",data:"全點位介接",method:"平台輪詢(pull)+token",freq:"10分鐘",ba:"西門子(Web Service V7.0)",vendor:"建國工程(古小意)/西門子軟體(建華)",vgroup:"建國工程×西門子",warranty:"",coop:"正常保固內配合",contact:"古小意、建華、Charley 建全",wl:"已設定開通 114.34.131.175",status:"測試中",prev:"串接開發中",sdate:"2026-07-13",risk:"正常",issues:"已可讀值約1700點,點位重複/命名經廠商5/19紅字更正;廠商持續配合中(先前配合過程未記錄於群組);進行正式收數據穩定性確認",actions:"確認正式穩定收數據後即進驗收;系統限10連線注意token註銷",due:"2026-07-31",api:"驗收中",esc:"否",tcri:"Amara、禎謙、晏晨",week:"補記:廠商持續配合進行中(非停滯);續確認收數據穩定性",owner:"宇吟、昱妤",assist:"",files:"【115.6.12】已提供:社宅母檔、API程式(確認中)、監控截圖(模糊,未製文件)、操作手冊、CCTV IP列表。未提供:消防編碼表、中央監控/CCTV帳密",udate:"2026-07-13"},
+{code:"HURC-保二",name:"保二安居",agency:"住都中心",itype:"簡易介接",accept:"(中心驗收)已通過",exec:"簡要資訊不整合BIM",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"待確認",freq:"待確認",ba:"待確認",vendor:"哲嘉、Robin",vgroup:"哲嘉/Robin",warranty:"",coop:"尚未實質回應",contact:"哲嘉、Robin",wl:"已設定開通 114.34.131.175",status:"需求確認中",prev:"需求確認中",sdate:"2026-06-02",risk:"高風險",issues:"2/25起索取NWD/文件,6/2、6/11、7/6多次催辦,廠商幾乎無回應,BA架構3問亦未答",actions:"建議由住都中心正式發函要求限期提供,否則無從往下作業",due:"",api:"驗收中",esc:"是",tcri:"Amara、禎謙、晏晨",week:"7/6再催文件與BA資訊,廠商仍未回應(已催逾1個月)",owner:"宇吟、昱妤",assist:"",files:"【115.6.12】均未提供:社宅母檔、API程式、監控截圖、消防編碼表、帳密、CCTV IP列表、操作手冊",udate:"2026-07-13"},
+{code:"HURC-慈文",name:"慈文安居",agency:"住都中心",itype:"簡易介接",accept:"(中心驗收)已通過",exec:"簡要資訊不整合BIM",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"待確認",freq:"待確認",ba:"待確認(微欣科技)",vendor:"微欣科技(呂雅涵、陳致佑、Eden)",vgroup:"微欣科技",warranty:"",coop:"正常保固內配合",contact:"陳致佑、Eden 張元誠、JT",wl:"還未開啟(已填防火牆申請表)",status:"需求確認中",prev:"需求確認中",sdate:"2026-06-03",risk:"高風險",issues:"6/2索取文件,僅6/3提供BIM+竣工圖,其餘文件與BA架構3問長期未回",actions:"7/6已再催並新增Eden,請廠商給各項文件交期;逾期建議中心發函",due:"",api:"驗收中",esc:"是",tcri:"Amara、禎謙、晏晨",week:"7/6續催文件,微欣新增Eden協助,實質內容仍停滯",owner:"宇吟、昱妤",assist:"",files:"【115.6.12】均未提供:社宅母檔、API程式、監控截圖、消防編碼表、帳密、CCTV IP列表、操作手冊",udate:"2026-07-13"},
+{code:"HURC-新都A",name:"新都安居A(台南新都心)",agency:"住都中心",itype:"簡易介接",accept:"(中心驗收)已通過",exec:"簡要資訊不整合BIM",mgmt:"移交中(驗收)",sys:"中央監控BAS",data:"全點位介接",method:"Modbus(原生無Open API,需開發)",freq:"別案5秒(本案待定)",ba:"西門子ET2000SP+永宏B1(求救)",vendor:"貿烽、吳枝松、Joey 陳怡菁",vgroup:"貿烽(吳枝松)",warranty:"",coop:"願意配合但需付費",contact:"吳枝松、貿烽",wl:"還未開啟(已填防火牆申請表)",status:"串接開發中(商業卡關)",prev:"需求確認中",sdate:"2026-06-22",risk:"高風險",issues:"全案僅Modbus,原生無JSON API;驗收需求書明訂須Open API介接JSON;6/22廠商稱API開放/點位/帳密權限需另洽業務報價",actions:"已引統包需求書要求開發Open API;需中心決策採購/報價,否則卡商業條件",due:"",api:"驗收中",esc:"是",tcri:"Amara、禎謙、晏晨",week:"7/6再催API測試與程式文件,廠商立場仍為需報價才開放",owner:"宇吟、昱妤",assist:"",files:"【115.6.12】已提供:監控截圖(未製文件)、消防編碼表、CCTV IP列表、帳密、操作手冊。未提供:社宅母檔、API程式",udate:"2026-07-13"},
+{code:"HURC-美都",name:"美都安居(新亞新都)",agency:"住都中心",itype:"簡易介接",accept:"(中心驗收)已通過",exec:"簡要資訊不整合BIM",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"遠端連線抓取(機制待確認)",freq:"待確認",ba:"西門子",vendor:"蔡明憲、羅銘邦、陳予全",vgroup:"蔡明憲/羅銘邦",warranty:"",coop:"正常保固內配合",contact:"蔡明憲、羅銘邦",wl:"還未開啟(已填防火牆申請表)",status:"需求確認中",prev:"需求確認中",sdate:"2026-06-18",risk:"中風險",issues:"缺API文件、螢幕截圖(拍照模糊)、社宅母檔、消防編碼、通訊協定;API測試時間未定;母表載已提供帳密但LINE仍在索取,待確認",actions:"催提供帳密/API文件並敲定測試時間;確認是ba拋轉或平台抓取",due:"",api:"驗收中",esc:"否",tcri:"Amara、禎謙、晏晨",week:"7/6續催5項文件與API測試時間,尚未回覆",owner:"宇吟、昱妤",assist:"",files:"【115.7.15】已提供:API程式、CCTV IP列表、操作手冊、帳密、消防編碼表。未提供:社宅母檔、監控截圖",udate:"2026-07-13"},
+{code:"HURC-延吉",name:"延吉好室",agency:"住都中心",itype:"簡易介接",accept:"已通過",exec:"簡要資訊不整合BIM",mgmt:"已進駐營運",sys:"中央監控BAS",data:"全點位介接",method:"平台輪詢(pull)+token",freq:"15分鐘",ba:"施耐德(Schneider)",vendor:"Kenyi 根溢 / MIS:KY Chen 冠宇",vgroup:"根溢(Kenyi)",warranty:"",coop:"願意配合但緩慢",contact:"Kenyi 根溢、KY Chen 冠宇",wl:"已設定開通 114.34.131.175",status:"串接測試中",prev:"串接開發中",sdate:"2026-07-07",risk:"正常",issues:"7/7廠商已提供裝置主題參數名稱與參數代碼(整併於excel,未採線上權限);待院內確認後即可撈值;6/29詢問之token時效/是否每次重取尚待廠商回覆",actions:"小龜確認參數表與撈值測試(7/13已催);確認token時效與註銷機制",due:"",api:"驗收中",esc:"否",tcri:"Amara、禎謙、晏晨",week:"7/7廠商交付參數表excel;7/13催院內確認中,外部卡點已解",owner:"宇吟、昱妤",assist:"",files:"【115.6.12】已提供:社宅母檔、API程式(已建置LOCAL主機)、監控截圖(已製成文件)、CCTV IP列表。未提供:操作手冊、消防編碼表、中央監控/CCTV帳密",udate:"2026-07-13"},
+{code:"HURC-富貴",name:"富貴好室",agency:"住都中心",itype:"明年度規劃",accept:"(中心驗收)已通過",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"待確認",freq:"待確認",ba:"訊安智控",vendor:"佑寧(訊安智控)、阿威(冷風)、J.J.C.",vgroup:"祐寧/因特普(阿威)",warranty:"",coop:"尚未聯繫",contact:"佑寧、阿威(冷風)",wl:"還未開啟(已填防火牆申請表)",status:"尚未開始",prev:"尚未開始",sdate:"2026-06-03",risk:"中風險",issues:"6/3僅建群並拉入中控廠商,6/30新增宇吟,尚未索取文件或討論介接方式",actions:"啟動需求索取(比照他案清單),確認BA模組與介接方式",due:"",api:"驗收中",esc:"否",tcri:"Amara、禎謙、晏晨",week:"確認列明年度規劃;建群後尚未展開實質介接討論",owner:"宇吟、昱妤",assist:"",files:"【115.03.24】115.01.26報竣工;115.03.17正式驗收",udate:"2026-07-13"},
+{code:"HURC-鳳誠",name:"鳳誠A、鳳松安居",agency:"住都中心",itype:"明年度規劃",accept:"中心驗收",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"平台輪詢(pull)+token",freq:"10分鐘",ba:"西門子 PXC",vendor:"Ye Shawn、毛DER",vgroup:"Ye Shawn/毛DER",warranty:"",coop:"正常保固內配合",contact:"Ye Shawn、毛DER",wl:"還未開啟(已填防火牆申請表)",status:"需求確認中",prev:"需求確認中",sdate:"2026-06-04",risk:"中風險",issues:"6/4已確認BA架構(西門子PXC/10分/token),但I/O表/API文件/母檔等文件迄未提供",actions:"催廠商依清單提供文件,約定交付時間",due:"",api:"驗收中",esc:"否",tcri:"Amara、禎謙、晏晨",week:"確認列明年度規劃;已先確認BA架構(西門子PXC),文件依明年度排程索取",owner:"宇吟、昱妤",assist:"",files:"【115.6.4】已建群，待提供:I/O表單、API程式與操作手冊、社宅母檔、CCTV IP列表、監控截圖(晏晨已布達)",udate:"2026-07-13"},
+{code:"HURC-明仁",name:"明仁好室",agency:"住都中心",itype:"明年度規劃",accept:"(中心驗收)已通過",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"廠商拋轉(push)json",freq:"60秒",ba:"通航國際(保全+中控)",vendor:"通航國際(謝燿臣)",vgroup:"通航國際",warranty:"",coop:"正常保固內配合",contact:"謝燿臣",wl:"還未開啟(已填防火牆申請表)",status:"串接開發中(文件補件)",prev:"串接開發中",sdate:"2026-07-03",risk:"中風險",issues:"7/3交'住都要的資料.rar'但不齊:01需excel(現pdf)/02缺API串接文件/03螢幕截圖模糊/04設備點位僅發電機總電錶空調不完整；API斷線問題尚未解決，廠商是說明可協助修正系統但還沒完成",actions:"已提供龍岡母檔範本供參,請謝補齊四項;廠商多案場忙需給交期",due:"",api:"驗收中",esc:"否",tcri:"Amara、禎謙、晏晨",week:"確認列明年度規劃;7/6文件退補件廠商已認領01/03/04,後續依明年度排程續辦",owner:"宇吟、昱妤",assist:"",files:"【115.7.15】已提供:社宅母檔、API程式、監控截圖(模糊,未製文件)、CCTV IP列表、操作手冊、帳密、消防編碼表",udate:"2026-07-13"},
+{code:"HURC-斗六",name:"斗六好室",agency:"住都中心",itype:"明年度規劃",accept:"中心驗收",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"待確認",freq:"待確認",ba:"待確認",vendor:"待確認",vgroup:"待確認",warranty:"",coop:"尚未聯繫",contact:"待確認",wl:"還未開啟(已填防火牆申請表)",status:"尚未開始",prev:"尚未開始",sdate:"",risk:"正常",issues:"明年度規劃案場,API尚未取得",actions:"114.12.30竣工/115.03.11複驗,依明年度排程啟動",due:"",api:"未驗收",esc:"否",tcri:"Amara、禎謙、晏晨",week:"明年度規劃,API尚未取得",owner:"宇吟、昱妤",assist:"",files:"【115.03.02】114.12.30報竣工;115.03.11第1次複驗",udate:"2026-07-13"},
+{code:"HURC-新市",name:"新市安居",agency:"住都中心",itype:"明年度規劃",accept:"中心驗收",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"待確認",freq:"待確認",ba:"待確認",vendor:"待確認",vgroup:"待確認",warranty:"",coop:"尚未聯繫",contact:"待確認",wl:"還未開啟(已填防火牆申請表)",status:"尚未開始",prev:"尚未開始",sdate:"",risk:"正常",issues:"明年度規劃案場,API尚未取得",actions:"115.02.09竣工/115.04月驗收,依明年度排程啟動",due:"",api:"未驗收",esc:"否",tcri:"Amara、禎謙、晏晨",week:"明年度規劃,API尚未取得",owner:"宇吟、昱妤",assist:"",files:"【115.03.02】115.02.09報竣工;115.04月正式驗收",udate:"2026-07-13"},
+{code:"HURC-明駝",name:"明駝好室",agency:"住都中心",itype:"明年度規劃",accept:"中心驗收",exec:"明年度規劃",mgmt:"施工中",sys:"中央監控BAS",data:"全點位介接",method:"待確認",freq:"待確認",ba:"待確認",vendor:"待確認",vgroup:"待確認",warranty:"",coop:"尚未聯繫",contact:"待確認",wl:"還未開啟(已填防火牆申請表)",status:"尚未開始",prev:"尚未開始",sdate:"",risk:"正常",issues:"明年度規劃案場,尚未報竣工",actions:"115.04月辦理正式驗收後,依明年度排程啟動",due:"",api:"未驗收",esc:"否",tcri:"Amara、禎謙、晏晨",week:"明年度規劃,尚未報竣工",owner:"宇吟、昱妤",assist:"",files:"【115.03.02】尚未報竣工;115.04月正式驗收",udate:"2026-07-13"},
+{code:"HURC-海濱",name:"海濱好室",agency:"住都中心",itype:"明年度規劃",accept:"中心驗收",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"待確認",freq:"待確認",ba:"待確認",vendor:"待確認",vgroup:"待確認",warranty:"",coop:"尚未聯繫",contact:"待確認",wl:"還未開啟(已填防火牆申請表)",status:"尚未開始",prev:"尚未開始",sdate:"",risk:"正常",issues:"明年度規劃案場,本年度暫不執行介接",actions:"待115.01.26竣工/03.17驗收後,依明年度排程啟動",due:"",api:"未驗收",esc:"否",tcri:"Amara、禎謙、晏晨",week:"明年度規劃,本年度暫不執行",owner:"宇吟、昱妤",assist:"",files:"【115.03.24】115.01.26報竣工;115.03.17正式驗收",udate:"2026-07-13"},
+{code:"HURC-福山",name:"福山安居",agency:"住都中心",itype:"明年度規劃",accept:"中心驗收",exec:"明年度規劃",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"待確認",freq:"待確認",ba:"待確認",vendor:"待確認",vgroup:"待確認",warranty:"",coop:"尚未聯繫",contact:"待確認",wl:"還未開啟(已填防火牆申請表)",status:"尚未開始",prev:"尚未開始",sdate:"",risk:"正常",issues:"明年度規劃案場,API尚未取得",actions:"115.01.31竣工/115.03月驗收,依明年度排程啟動",due:"",api:"未驗收",esc:"否",tcri:"Amara、禎謙、晏晨",week:"明年度規劃,API尚未取得",owner:"宇吟、昱妤",assist:"",files:"【115.03.02】115.01.31報竣工;115.03月正式驗收",udate:"2026-07-13"},
 ];
 </script>
 <script>
@@ -598,7 +671,7 @@ function renderTable(){
   const rows = base.filter(s=>
     (!fType || s.itype===fType) && (!fRisk || s.risk===fRisk) && (!fEsc || s.esc===fEsc) &&
     (!fWl || (fWl==="開通") === (s.wl||"").startsWith("已設定開通")) &&
-    (!q || [s.name,s.code,s.vendor,s.vgroup,s.contact,s.tcri,s.issues,s.week,s.assist,s.ba].join("｜").toLowerCase().includes(q)));
+    (!q || [s.name,s.code,s.vendor,s.vgroup,s.contact,s.tcri,s.issues,s.week,s.assist,s.files,s.ba].join("｜").toLowerCase().includes(q)));
   $("#empty").style.display = rows.length?"none":"block";
   $("#tbody").innerHTML = rows.map(s=>{
     const i=sites.indexOf(s), d=stuckDays(s), planned=s.itype==="明年度規劃";
@@ -646,6 +719,7 @@ function updateAuthUI(){
   $("#userTag").textContent = USER ? "👤 "+USER : "";
   $("#loginBtn").textContent = USER ? "登出" : "登入";
   $("#loginBtn").onclick = USER ? doLogout : openLogin;
+  if(typeof updateNoteUI==="function") updateNoteUI();
 }
 function openLogin(){ $("#loginUser").value=""; $("#loginPass").value="";
   $("#loginOverlay").classList.add("show"); setTimeout(()=>$("#loginUser").focus(),50); }
@@ -770,7 +844,7 @@ document.addEventListener("keydown", e=>{
 const XL_HEADERS = COLS.map(c=>({
   code:"案場代碼",name:"社會住宅名稱",agency:"主管機關",itype:"介接類型",accept:"案件驗收階段",
   exec:"案件執行範圍",mgmt:"案場管理階段",sys:"介接系統類型",data:"要收集的資料項目",
-  method:"通訊協定/介接方式",freq:"資料頻率",ba:"BA模組/原廠",vendor:"系統整合/中控廠商",vgroup:"廠商(統一名稱)",assist:"本週協助說明",
+  method:"通訊協定/介接方式",freq:"資料頻率",ba:"BA模組/原廠",vendor:"系統整合/中控廠商",vgroup:"廠商(統一名稱)",files:"介接及檔案概況",assist:"本週協助說明",
   warranty:"是否已過保",coop:"廠商配合意願",contact:"廠商窗口",wl:"白名單/防火牆(中心)",
   tcri:"院內(TCRI)承辦",owner:"業主端承辦",status:"目前處理狀態",prev:"上次處理狀態",
   sdate:"狀態異動日期",stuck:"卡關天數",risk:"風險燈號",issues:"遇到問題描述",
@@ -827,7 +901,7 @@ function rowsForExport(){
 function makeWB(dataRows){
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.aoa_to_sheet([XL_HEADERS, ...dataRows]);
-  ws["!cols"] = COLS.map(c=>({wch:{name:18,issues:36,actions:32,week:30,assist:28,data:22,vendor:20,vgroup:16}[c.k]||13}));
+  ws["!cols"] = COLS.map(c=>({wch:{name:18,issues:36,actions:32,week:30,assist:28,files:36,data:22,vendor:20,vgroup:16}[c.k]||13}));
   ws["!freeze"] = {xSplit:2, ySplit:1};
   XLSX.utils.book_append_sheet(wb, ws, "介接進度追蹤");
   const optRows=[["欄位","有效選項（下拉）"]];
@@ -848,10 +922,11 @@ function exportXlsx(){
 }
 function downloadTemplate(){
   if(!USER){ toast("下載範本需登入"); return; }
-  const ex = [
-    ["HURC-範例1","○○安居","住都中心","簡易介接","(中心驗收)已通過","簡要資訊不整合BIM","移交中","中央監控BAS","溫濕度/能耗/警報","平台輪詢(pull)+token","10分鐘","西門子","○○科技(王先生)","未過保","正常保固內配合","王先生","已設定開通 114.34.131.175","Amara、禎謙","中心 林○○","串接開發中(文件補件)","需求確認中","2026/06/20","","中風險","API文件尚未提供","催廠商提供並約定交期","2026/08/15","未驗收","否","本週已取得IO表，待API文件","2026/07/06"],
-    ["HURC-範例2","△△好室","住都中心","詳細介接","已通過","需介接整合BIM模型","已進駐營運","中央監控BAS","2000點：電表/照明/消防","廠商拋轉(webhook push)json","即時","施耐德","△△工程","已過保","願意配合但需付費","李小姐","還未開啟(已填防火牆申請表)","Amara、禎謙","—","串接測試中","串接開發中(文件補件)","2026/07/01","","高風險","過保後廠商要求報價","簽辦採購程序","","未驗收","是","報價單已收，簽辦中","2026/07/06"],
+  const samples = [
+    {code:"HURC-範例1",name:"○○安居",agency:"住都中心",itype:"簡易介接",accept:"(中心驗收)已通過",exec:"簡要資訊不整合BIM",mgmt:"移交中",sys:"中央監控BAS",data:"全點位介接",method:"平台輪詢(pull)+token",freq:"10分鐘",ba:"西門子",files:"【115.7.1】已提供:API程式。未提供:社宅母檔",vendor:"○○科技(王先生)",vgroup:"○○科技",warranty:"未過保",coop:"正常保固內配合",contact:"王先生",wl:"已設定開通 114.34.131.175",status:"串接開發中(文件補件)",prev:"需求確認中",sdate:"2026/06/20",risk:"中風險",issues:"API文件尚未提供",actions:"催廠商提供並約定交期",due:"2026/08/15",api:"未驗收",esc:"否",tcri:"Amara、禎謙",week:"本週已取得IO表，待API文件",owner:"中心 林○○",assist:"已協助確認防火牆申請",udate:"2026/07/13"},
+    {code:"HURC-範例2",name:"△△好室",agency:"住都中心",itype:"詳細介接",accept:"已通過",exec:"需介接整合BIM模型",mgmt:"已進駐營運",sys:"中央監控BAS",data:"全點位介接",method:"廠商拋轉(webhook push)json",freq:"即時",ba:"施耐德",files:"【115.7.1】已提供:社宅母檔、API程式",vendor:"△△工程",vgroup:"△△工程",warranty:"已過保",coop:"願意配合但需付費",contact:"李小姐",wl:"還未開啟(已填防火牆申請表)",status:"串接測試中",prev:"串接開發中(文件補件)",sdate:"2026/07/01",risk:"高風險",issues:"過保後廠商要求報價",actions:"簽辦採購程序",due:"",api:"未驗收",esc:"是",tcri:"Amara、禎謙",week:"報價單已收，簽辦中",owner:"—",assist:"",udate:"2026/07/13"},
   ];
+  const ex = samples.map(s=>COLS.map(c=> c.k==="stuck" ? "" : (s[c.k]||"")));
   XLSX.writeFile(makeWB(ex), "中央監控介接管理表_空白範本.xlsx");
   toast("已下載空白範本（含2列示範＋選項說明頁）");
 }
@@ -924,6 +999,153 @@ async function pushCloud(){
 window.addEventListener("beforeunload", e=>{
   if(pushTimer){ e.preventDefault(); e.returnValue=""; }
 });
+
+
+/* ═══════════ 開發排程（附件2：社宅功能表）═══════════ */
+const W_MH = "由中心驗收，待提供現階段狀況及資料確認";
+const W_API = "由中心驗收，已通知須取得API及驗收資料";
+const W_CS = "本院最後協助為114.07.10，後續由中心驗收，待提供現階段狀況及資料確認";
+const SCHED = [
+ {n:"龍岡好室",c:"HURC-龍岡",acc:"已通過",st:[["114.04","已通過"],["114.04","已通過"],["115.01.23","已通過"],["114.04","已通過"],["114.04","已介接(114年4月)"]]},
+ {n:"萬華安居",c:"HURC-萬華",acc:"已通過",st:[["114.06.16","已通過"],["115.01.16","廠商上傳之圖說經檢核尚有缺失：1.索引表與上傳數量不相符 2.DWG未依合約一圖一檔拆分 3.PDF與DWG數量不一致，缺部分A/B棟建築圖說"],["115.01.16","表列總計739項皆不符合：1.COBIE資訊填寫不完全(請依圖資手冊填寫) 2.元件未拆分。詳附件「元件與材料設備送審比對表」"],["114.06.16","已通過"],["115.4.15","介接：1.已提供社宅母檔、API程式，確認中 2.已提供監控截圖，未製成文件。其他：未提供操作手冊、CCTV IP列表、消防編碼表、中央監控與CCTV帳密"]]},
+ {n:"五谷好室A",c:"HURC-五谷",acc:"已通過",st:[["114.07.29","已通過"],["114.10.21","已完成上傳"],["115.01.16","表列總計997項皆不符合：1.元件未拆分 2.資訊欄位未建置 3.資訊未填列(請依圖資手冊填寫)。詳附件「元件與材料設備送審比對表」"],["114.07.29","已通過"],["115.4.15","介接：1.已提供社宅母檔、API程式，確認中 2.已提供監控截圖，未製成文件。其他：未提供操作手冊、CCTV IP列表、消防編碼表、中央監控與CCTV帳密"]]},
+ {n:"延吉好室",c:"HURC-延吉",acc:"已通過",st:[["114.10.14","已通過"],["115.01.16","尚有29項不合格，尚未完成修訂：1.傳統衛浴設備、機電設備廠驗計畫、試車計畫尚未送審 2.機關備查公文缺漏、項目名稱不一致、核定公文檔案上傳錯誤、檔案缺漏"],["114.10.22","已通過"],["114.10.14","已通過"],["115.6.12","介接：1.已提供社宅母檔、API程式(文件已建置LOCAL主機內)，確認中 2.已提供監控截圖，已製成文件。其他：已提供CCTV IP列表；未提供操作手冊、消防編碼表、中央監控與CCTV帳密"]]},
+ {n:"崇實安居",c:"HURC-崇實",acc:"(中心驗收)已通過",st:[["114.07.10",W_CS],["114.07.10",W_CS],["114.07.10",W_CS],["114.07.10",W_CS],["115.6.12","介接：1.已提供社宅母檔、API程式，確認中 2.已提供監控截圖(模糊)，未製成文件。其他：已提供操作手冊、CCTV IP列表；未提供消防編碼表、中央監控與CCTV帳密"]]},
+ {n:"保二安居",c:"HURC-保二",acc:"(中心驗收)已通過",st:[["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_API],["115.6.12","介接：未提供社宅母檔、API程式、監控截圖。其他：未提供消防編碼表、中央監控與CCTV帳密、CCTV IP列表、操作手冊"]]},
+ {n:"新都安居A",c:"HURC-新都A",acc:"(中心驗收)已通過",st:[["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_API],["115.6.12","介接：1.未提供社宅母檔、API程式 2.已提供監控截圖，未製成文件。其他：已提供消防編碼表、CCTV IP列表、中央監控與CCTV帳密、操作手冊"]]},
+ {n:"慈文安居",c:"HURC-慈文",acc:"(中心驗收)已通過",st:[["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_API],["115.6.12","介接：未提供社宅母檔、API程式、監控截圖。其他：未提供消防編碼表、中央監控與CCTV帳密、CCTV IP列表、操作手冊"]]},
+ {n:"美都安居",c:"HURC-美都",acc:"(中心驗收)已通過",st:[["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_API],["115.7.15","介接：1.已提供API程式 2.未提供社宅母檔、監控截圖。其他：已提供CCTV IP列表、操作手冊、中央監控與CCTV帳密、消防編碼表"]]},
+ {n:"鳳誠安居A",c:"HURC-鳳誠",acc:"中心驗收",st:[["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_API],["115.6.4","已建立群組，待提供：中央監控系統I/O表單、API程式與操作手冊、社宅母檔、CCTV IP列表、監控畫面截圖。晏晨已布達"]]},
+ {n:"鳳松安居",c:"HURC-鳳誠",acc:"中心驗收",st:[["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_API],["115.6.4","已建立群組，待提供：中央監控系統I/O表單、API程式與操作手冊、社宅母檔、CCTV IP列表、監控畫面截圖。晏晨已布達"]]},
+ {n:"明仁好室",c:"HURC-明仁",acc:"(中心驗收)已通過",st:[["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_API],["115.7.15","介接：1.已提供社宅母檔、API程式 2.已提供監控截圖(模糊)，未製成文件。其他：已提供CCTV IP列表、操作手冊、中央監控與CCTV帳密、消防編碼表"]]},
+ {n:"富貴好室",c:"HURC-富貴",acc:"(中心驗收)已通過",st:[["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_API],["115.03.24","115.01.26報竣工；115.03.17辦理正式驗收"]]},
+ {n:"海濱好室",c:"HURC-海濱",acc:"中心驗收",st:[["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_API],["115.03.24","115.01.26報竣工；115.03.17辦理正式驗收"]]},
+ {n:"斗六好室",c:"HURC-斗六",acc:"中心驗收",st:[["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02","尚未取得"],["115.03.02","114.12.30報竣工；115.03.11辦理第1次複驗"]]},
+ {n:"明駝好室",c:"HURC-明駝",acc:"中心驗收",st:[["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02","尚未取得"],["115.03.02","尚未報竣工；115.04月辦理正式驗收"]]},
+ {n:"新市安居",c:"HURC-新市",acc:"中心驗收",st:[["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02","尚未取得"],["115.03.02","115.02.09報竣工；115.04月辦理正式驗收"]]},
+ {n:"福山安居",c:"HURC-福山",acc:"中心驗收",st:[["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02",W_MH],["115.03.02","尚未取得"],["115.03.02","115.01.31報竣工；115.03月辦理正式驗收"]]},
+];
+const STAGE_NAMES = ["BIM模型與現場比對","竣工交付表核對","BIM元件與材料設備送審比對","中央監控系統核對","中央監控系統與API介接"];
+const PROG = {"尚未開始":0,"需求確認中":15,"串接開發中(文件補件)":35,"串接開發中(商業卡關)":30,
+  "串接測試中":55,"測試中":70,"測試中(營運排障)":65,"已完成待驗收":85,"已完成已驗收":100,"延宕中止":0};
+
+function stBadge(note){
+  if(/^(已通過|已完成|已介接)/.test(note)) return ["ok", note.length>8?note.slice(0,6):note];
+  if(/缺失|不符合|不合格/.test(note))       return ["hi","有缺失"];
+  if(/^尚未取得/.test(note))               return ["gy","尚未取得"];
+  if(/待提供|尚未|未提供|報竣工/.test(note)) return ["mid","列管中"];
+  return ["gy","列管中"];
+}
+function siteByCode(c){ return sites.find(s=>s.code===c); }
+function renderSched(){
+  $("#schedBody").innerHTML = SCHED.map((r,ri)=>{
+    const live = siteByCode(r.c);
+    const pct = live ? (PROG[live.status]??0) : 0;
+    const pcol = live ? (live.risk==="高風險"?"var(--hi)":live.risk==="中風險"?"var(--mid)":"var(--ok)") : "var(--gray)";
+    const accCls = /已通過/.test(r.acc)?"ok":"mid";
+    return `<tr>
+      <td><b>${esc(r.n)}</b></td>
+      <td><span class="sb ${accCls}">${esc(r.acc)}</span></td>
+      ${r.st.map((cell,ci)=>{
+        const [cls,label]=stBadge(cell[1]);
+        return `<td><button class="scell" onclick="schedDetail(${ri},${ci})" title="點擊看列管事項">
+          <span class="sb ${cls}">${esc(label)}</span><div class="sd">${esc(cell[0])}</div></button></td>`;
+      }).join("")}
+      <td>${live?`<span class="pbar"><div style="width:${pct}%;background:${pcol}"></div></span><span class="pv">${pct}%</span>
+        <div style="font-size:11px;color:var(--mut)">${esc(live.status)}</div>`:"—"}</td></tr>`;
+  }).join("");
+}
+function schedDetail(ri,ci){
+  const r=SCHED[ri], [d,n]=r.st[ci];
+  $("#qTitle").textContent = r.n + "｜" + STAGE_NAMES[ci];
+  $("#qSub").textContent = "更新日期：" + d + "（社宅功能表，此頁為唯讀）";
+  const t=$("#qText"); t.value=n; t.readOnly=true;
+  document.querySelector("#qOverlay .qfoot").style.display="none";
+  $("#qOverlay").classList.add("show");
+}
+/* qOverlay 共用：關閉時還原成快速輸入模式 */
+const _closeQuick = closeQuick;
+closeQuick = function(){ _closeQuick(); $("#qText").readOnly=false;
+  document.querySelector("#qOverlay .qfoot").style.display=""; };
+
+/* ═══════════ 分頁切換 ═══════════ */
+const MAIN_SECT = ".rail-wrap,.vendors-wrap,.kpis,body>.charts,.hintbar,.toolbar,.tablewrap";
+function switchView(v){
+  const main = v==="main";
+  document.querySelectorAll(MAIN_SECT).forEach(el=>el.style.display = main?"":"none");
+  $("#viewSched").style.display = main?"none":"";
+  $("#navMain").classList.toggle("on",main);
+  $("#navSched").classList.toggle("on",!main);
+  if(!main){ renderSched(); loadNote(); }
+}
+
+/* ═══════════ 專案概況（僅 n821129x 可寫）═══════════ */
+const NOTE_ADMIN = "n821129x";
+let noteLoaded=false;
+async function loadNote(force){
+  if(noteLoaded && !force){ updateNoteUI(); return; }
+  if(!CLOUD.url){ $("#noteView").textContent="（本機模式，無雲端概況）"; return; }
+  try{
+    const r = await fetch(CLOUD.url+"?token="+encodeURIComponent(CLOUD.token)+"&action=note&t="+Date.now());
+    const j = await r.json();
+    if(j.ok && "note" in j){
+      $("#noteView").textContent = j.note || "（尚無專案概況，請 n821129x 登入後填寫）";
+      $("#noteMeta").textContent = j.nwho||j.ndate ? "最後更新："+(j.ndate||"")+"　"+(j.nwho||"") : "";
+      $("#noteText").value = j.note||"";
+      noteLoaded=true;
+    }else{
+      $("#noteView").textContent="（後端尚未更新為 Code V3，概況功能未啟用——請重新部署新版 Code.gs）";
+    }
+  }catch(err){ $("#noteView").textContent="概況載入失敗："+(err.message||"連線錯誤"); }
+  updateNoteUI();
+}
+function updateNoteUI(){
+  $("#noteEdit").style.display = (USER===NOTE_ADMIN) ? "" : "none";
+}
+async function saveNote(){
+  if(USER!==NOTE_ADMIN){ toast("僅 "+NOTE_ADMIN+" 可編輯專案概況"); return; }
+  const txt = $("#noteText").value.trim();
+  try{
+    const r = await fetch(CLOUD.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body: JSON.stringify({token:CLOUD.token, type:"note", who:USER, note:txt})});
+    const j = await r.json();
+    if(!j.ok) throw new Error(j.error||"server");
+    toast("專案概況已儲存並同步"); loadNote(true);
+  }catch(err){ toast("概況儲存失敗："+(err.message||"連線錯誤")); }
+}
+
+/* ═══════════ 版本管理（每日快照）═══════════ */
+async function openVersions(){
+  if(!USER){ toast("版本管理需登入"); return; }
+  $("#verOverlay").classList.add("show");
+  $("#verList").textContent="讀取中…";
+  try{
+    const r = await fetch(CLOUD.url+"?token="+encodeURIComponent(CLOUD.token)+"&action=versions&t="+Date.now());
+    const j = await r.json();
+    if(!j.ok || !Array.isArray(j.versions)) throw new Error(j.error||"後端尚未更新為 Code V3");
+    if(!j.versions.length){ $("#verList").innerHTML="尚無版本快照。每天第一次「儲存/寫回」後會自動建立當日版本。"; return; }
+    $("#verList").innerHTML = j.versions.map(v=>`
+      <div style="display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line)">
+        <b style="font-family:var(--mono)">${esc(v.date)}</b>
+        <span style="color:var(--mut);font-size:12px">${v.rows} 個案場</span>
+        <span style="flex:1"></span>
+        <button class="btn" style="padding:4px 12px;font-size:12px" onclick="loadVersion('${esc(v.name)}')">載入檢視</button>
+      </div>`).join("");
+  }catch(err){ $("#verList").textContent="讀取失敗："+(err.message||"連線錯誤"); }
+}
+async function loadVersion(name){
+  try{
+    const r = await fetch(CLOUD.url+"?token="+encodeURIComponent(CLOUD.token)+"&action=version&name="+encodeURIComponent(name)+"&t="+Date.now());
+    const j = await r.json();
+    if(!j.ok) throw new Error(j.error||"server");
+    const out = parseAOA(j.aoa||[]);
+    if(!out||!out.length) throw new Error("此版本無資料");
+    sites = out; render();
+    $("#verOverlay").classList.remove("show");
+    setSync("busy","檢視歷史版本 "+name.replace("備份_","")+"（未同步）");
+    toast("已載入版本檢視。按「☁ 雲端重載」可回到最新；若在此狀態儲存，將以此版本覆蓋最新資料");
+  }catch(err){ toast("版本載入失敗："+(err.message||"連線錯誤")); }
+}
 
 /* ═══════════ 啟動 ═══════════ */
 buildTabs(); buildThead(); updateAuthUI(); render(); loadCloud();
