@@ -92,6 +92,32 @@ header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;
 .pbar>div{height:100%;border-radius:5px}
 .pv{font-family:var(--mono);font-size:11px;color:var(--mut);margin-left:6px}
 
+
+/* 甘特圖 */
+.grow{display:grid;grid-template-columns:230px 1fr;align-items:center;min-height:24px;font-size:12px}
+.grow.hdr{margin-top:8px}
+.grow .gl{padding:2px 8px 2px 0;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grow.lv0 .gl{font-weight:700;color:var(--accent)}
+.grow.lv2 .gl{padding-left:16px;color:var(--mut)}
+.gtrack{position:relative;height:16px;background:#f0f3f8;border-radius:4px}
+.gbar{position:absolute;top:2px;height:12px;border-radius:4px;min-width:4px}
+.gbar.lv0{background:var(--accent)}
+.gbar.done{background:var(--ok)}
+.gbar.now{background:var(--mid)}
+.gbar.fut{background:#9fc4d2}
+.gtoday{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--hi);z-index:2}
+.gdate{font-family:var(--mono);font-size:10px;color:var(--dim);margin-left:6px}
+.gmonths{display:grid;grid-template-columns:230px 1fr;font-size:10px;color:var(--dim);margin-bottom:4px}
+.gmonths .gm{display:grid;grid-template-columns:repeat(12,1fr)}
+.gmonths .gm span{border-left:1px solid var(--line);padding-left:3px}
+/* 前置作業勾稽 */
+.ck{font-weight:700;font-size:13px}
+.ck.y{color:var(--ok)} .ck.n{color:var(--hi)}
+.iptxt{font-family:var(--mono);font-size:10.5px;color:var(--mut);word-break:break-all;max-width:180px;display:inline-block}
+/* 功能表矩陣：直接顯示 */
+.mcell{min-width:160px;max-width:230px}
+.mnote{font-size:11px;color:var(--mut);line-height:1.55;margin-top:3px;white-space:pre-wrap}
+
 /* ── 戰情帶 ── */
 .rail-wrap{padding:14px 22px 4px}
 .rail-title{font-size:11px;color:var(--mut);letter-spacing:.22em;margin-bottom:7px}
@@ -359,7 +385,21 @@ legend{font-size:11.5px;color:var(--accent);letter-spacing:.14em;padding:0 7px}
       </div>
     </div>
   </div>
-  <div class="rail-title" style="margin-bottom:7px">系統開發排程　各階段查核狀態（社宅功能表）＋即時介接進度　點任一格看列管事項</div>
+  <div class="rail-title" style="margin-bottom:7px">專案排程（住都中心社宅專案）　紅線＝今日</div>
+  <div class="schedwrap" style="margin-bottom:14px;padding:13px 15px"><div id="gantt"></div>
+    <div style="font-size:11.5px;color:var(--mut);margin-top:9px;line-height:1.7">
+      時程未定模組——Portal開發：帳號權限、場域管理、告警事件總覽、數據後台、GIS頁面、場域設備/能耗儀表板、能耗參數設定；
+      社宅管理：設備管理、監控儀表板、2D圖控面版、3D BIM資產、設備昇位圖、告警邏輯與事件通知；延吉好室資訊整合(五項)。</div>
+  </div>
+
+  <div class="rail-title" style="margin-bottom:7px">各社宅介接前置作業　✓已完成　✗未完成</div>
+  <div class="schedwrap" style="margin-bottom:14px"><table>
+    <thead><tr><th>案場</th><th>計畫代碼</th><th>竣工日</th><th>戶數</th><th>BA</th><th>IO點位數</th><th>介接方式/頻率</th>
+    <th>設備<br>母檔</th><th>API<br>測試</th><th>API點<br>位資訊</th><th>IO點<br>位表</th><th>竣工圖<br>說CAD</th><th>BIM<br>模型</th><th>IP 位址</th><th>問題</th></tr></thead>
+    <tbody id="prepBody"></tbody>
+  </table></div>
+
+  <div class="rail-title" style="margin-bottom:7px">各階段查核狀態（社宅功能表）　狀況直接顯示於表格</div>
   <div class="schedwrap"><table>
     <thead><tr><th>案場</th><th>驗收階段</th><th>BIM模型<br>現場比對</th><th>竣工交付表<br>核對</th><th>BIM元件材料<br>送審比對</th><th>中央監控<br>系統核對</th><th>監控系統<br>API介接</th><th>介接進度(即時)</th></tr></thead>
     <tbody id="schedBody"></tbody>
@@ -1001,6 +1041,91 @@ window.addEventListener("beforeunload", e=>{
 });
 
 
+
+/* ═══ 專案排程（住都中心社宅專案 WBS）═══ */
+const GANTT = [
+ {t:"一、群樓管理平台開發",s:"2026-01-19",e:"2026-10-31",lv:0},
+ {t:"需求分析",s:"2026-01-19",e:"2026-02-13",lv:1},
+ {t:"功能需求訪談（需求分析報告）",s:"2026-01-19",e:"2026-02-06",lv:2},
+ {t:"WireFrame 規劃初稿",s:"2026-01-19",e:"2026-01-28",lv:2},
+ {t:"業主需求訪談 ×3",s:"2026-03-26",e:"2026-05-19",lv:2},
+ {t:"需求訪談報告",s:"2026-05-20",e:"2026-05-27",lv:2},
+ {t:"UI/UX 視覺設計（設計凍結報告）",s:"2026-05-29",e:"2026-06-03",lv:1},
+ {t:"二、中央監控資訊整合",lv:0,hdr:1},
+ {t:"龍岡｜圖說清點/BIM校對/點位核對",s:"2026-02-24",e:"2026-03-11",lv:2},
+ {t:"龍岡｜API 資料串接",s:"2026-04-08",e:"2026-04-10",lv:2},
+ {t:"龍岡｜編製設備母檔",s:"2026-04-13",e:"2026-04-15",lv:2},
+ {t:"萬華｜圖說清點/BIM校對/點位核對",s:"2026-03-25",e:"2026-03-30",lv:2},
+ {t:"萬華｜編製設備母檔",s:"2026-04-01",e:"2026-04-07",lv:2},
+ {t:"萬華｜API 資料串接",s:"2026-04-15",e:"2026-04-17",lv:2},
+ {t:"五谷｜編製設備母檔",s:"2026-04-08",e:"2026-04-10",lv:2},
+ {t:"五谷｜API 資料串接",s:"2026-04-13",e:"2026-04-15",lv:2},
+ {t:"五谷｜圖說清點/BIM校對/點位核對",s:"2026-05-04",e:"2026-05-08",lv:2},
+ {t:"崇實｜圖說清點/BIM校對/點位核對",s:"2026-05-04",e:"2026-05-15",lv:2},
+ {t:"崇實｜編製設備母檔",s:"2026-05-04",e:"2026-05-06",lv:2},
+ {t:"崇實｜API 資料串接",s:"2026-05-13",e:"2026-05-18",lv:2},
+ {t:"三、系統整合測試與上線",s:"2026-11-02",e:"2026-12-04",lv:0},
+ {t:"系統整合測試",s:"2026-11-02",e:"2026-11-09",lv:1},
+ {t:"使用者驗收測試（驗收報告書）",s:"2026-11-09",e:"2026-11-23",lv:1},
+ {t:"操作手冊與教育訓練編製",s:"2026-11-23",e:"2026-11-30",lv:1},
+ {t:"系統正式上線與維運移交",s:"2026-11-30",e:"2026-12-04",lv:1},
+];
+const G_S = new Date("2026-01-01"), G_E = new Date("2026-12-31");
+function gpct(d){ return Math.max(0,Math.min(100,(new Date(d)-G_S)/(G_E-G_S)*100)); }
+function fmtMD(d){ const x=new Date(d); return (x.getMonth()+1)+"/"+x.getDate(); }
+function renderGantt(){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const tp = gpct(today);
+  let out = `<div class="gmonths"><span></span><div class="gm">${
+    Array.from({length:12},(_,i)=>`<span>${i+1}月</span>`).join("")}</div></div>`;
+  out += GANTT.map(g=>{
+    if(g.hdr) return `<div class="grow hdr lv0"><div class="gl">${esc(g.t)}</div><div class="gtrack"><span class="gtoday" style="left:${tp}%"></span></div></div>`;
+    const l=gpct(g.s), w=Math.max(0.8, gpct(g.e)-l);
+    const st = new Date(g.e)<today ? "done" : (new Date(g.s)<=today ? "now" : "fut");
+    return `<div class="grow lv${g.lv}${g.lv===0?' hdr':''}">
+      <div class="gl" title="${esc(g.t)}">${esc(g.t)}</div>
+      <div class="gtrack"><span class="gtoday" style="left:${tp}%"></span>
+        <span class="gbar ${g.lv===0?'lv0':st}" style="left:${l}%;width:${w}%" title="${fmtMD(g.s)}–${fmtMD(g.e)}"></span>
+        <span class="gdate" style="position:absolute;left:${Math.min(l+w+0.6,88)}%;top:1px">${fmtMD(g.s)}–${fmtMD(g.e)}</span></div></div>`;
+  }).join("");
+  $("#gantt").innerHTML = out;
+}
+
+/* ═══ 各社宅介接前置作業（附件：住都中心社宅專案排程）═══ */
+const PREP = [
+ {n:"龍岡好室",pj:"26PH01",fin:"114/02/01",hh:"150",ba:"泓格",io:"1439",m:"平台輪詢/10分",ip:"220.128.242.228:8088",ck:[1,1,1,1,1,1],q:""},
+ {n:"萬華安居AB",pj:"26PH02",fin:"114/04/13",hh:"300",ba:"因特普",io:"A1755+B1681",m:"中控提供/發報傳+數值10分",ip:"無需對外IP",ck:[1,1,1,1,1,0],q:"未上傳資料"},
+ {n:"五谷好室A",pj:"26PH03",fin:"114/05/06",hh:"161",ba:"因特普",io:"1216",m:"中控提供/發報傳+數值10分",ip:"無需對外IP",ck:[1,1,1,1,1,1],q:"未上傳資料"},
+ {n:"左營崇實安居",pj:"26PH04",fin:"114/06/06",hh:"859",ba:"西門子",io:"3087",m:"平台輪詢/10分",ip:"60.249.240.97:666",ck:[1,1,1,1,1,1],q:""},
+ {n:"保二安居",pj:"26PH05",fin:"114/06/09",hh:"317",ba:"—",io:"2218",m:"待確認",ip:"220.130.23.132",ck:[0,0,0,0,0,0],q:"斷連中"},
+ {n:"美都安居",pj:"26PH06",fin:"114/08/04",hh:"325",ba:"西門子PXC",io:"2136",m:"平台輪詢/待確認",ip:"未開啟",ck:[0,0,0,0,0,0],q:""},
+ {n:"新都安居A",pj:"26PH07",fin:"114/07/28",hh:"621",ba:"西門子ET200SP",io:"3116",m:"平台輪詢/待確認",ip:"211.75.94.156",ck:[0,0,0,1,1,1],q:"7/25 API測試"},
+ {n:"慈文安居",pj:"26PH08",fin:"114/10/17",hh:"288",ba:"—",io:"2344",m:"待確認",ip:"220.128.117.25~27(物管/對講/地震)",ck:[0,0,0,0,0,0],q:""},
+ {n:"延吉好室",pj:"26PH09",fin:"114/09/01",hh:"160",ba:"施耐德",io:"1715",m:"平台輪詢/15分",ip:"59.120.1.58(含Swagger)",ck:[0,1,1,1,0,0],q:"編列母檔"},
+ {n:"悟州好室",pj:"26PH10",fin:"113/05/02",hh:"99",ba:"—",io:"—",m:"—",ip:"61.216.57.199",ck:[0,0,0,0,0,0],q:""},
+ {n:"鳳城安居A",pj:"27PH1",fin:"115/01/07",hh:"320",ba:"西門子PXC",io:"1838",m:"平台輪詢/10分",ip:"—",ck:[0,0,0,0,0,0],q:""},
+ {n:"鳳松安居",pj:"27PH2",fin:"115/01/07",hh:"441",ba:"西門子PXC",io:"2160",m:"平台輪詢/10分",ip:"—",ck:[0,0,0,0,0,0],q:""},
+ {n:"明仁好室",pj:"27PH3",fin:"114/10/09",hh:"139",ba:"通航",io:"390",m:"中控提供/1分",ip:"—",ck:[0,0,0,0,0,0],q:""},
+ {n:"富貴好室",pj:"27PH4",fin:"114/11/25",hh:"142",ba:"—",io:"1166",m:"待確認",ip:"—",ck:[0,0,0,0,0,0],q:""},
+ {n:"海濱好室",pj:"27PH5",fin:"115/01/26",hh:"197",ba:"—",io:"—",m:"—",ip:"—",ck:[0,0,0,0,0,0],q:""},
+ {n:"斗六好室",pj:"27PH6",fin:"114/12/30",hh:"105",ba:"—",io:"—",m:"—",ip:"—",ck:[0,0,0,0,0,0],q:""},
+ {n:"明駝好室",pj:"27PH7",fin:"115/02/07",hh:"107",ba:"—",io:"—",m:"—",ip:"—",ck:[0,0,0,0,0,0],q:""},
+ {n:"新市安居",pj:"27PH8",fin:"115/02/09",hh:"—",ba:"—",io:"—",m:"—",ip:"—",ck:[0,0,0,0,0,0],q:""},
+ {n:"福山安居",pj:"27PH9",fin:"115/01/31",hh:"—",ba:"—",io:"—",m:"—",ip:"—",ck:[0,0,0,0,0,0],q:""},
+];
+function renderPrep(){
+  $("#prepBody").innerHTML = PREP.map(r=>`<tr>
+    <td><b>${esc(r.n)}</b></td>
+    <td style="font-family:var(--mono);font-size:11.5px">${esc(r.pj)}</td>
+    <td style="font-family:var(--mono);font-size:11.5px">${esc(r.fin)}</td>
+    <td>${esc(r.hh)}</td><td>${esc(r.ba)}</td>
+    <td style="font-family:var(--mono)">${esc(r.io)}</td>
+    <td style="font-size:12px">${esc(r.m)}</td>
+    ${r.ck.map(v=>`<td class="ck ${v?'y':'n'}">${v?"✓":"✗"}</td>`).join("")}
+    <td><span class="iptxt">${esc(r.ip)}</span></td>
+    <td style="font-size:12px;color:${r.q?"var(--hi)":"var(--dim)"}">${esc(r.q||"—")}</td></tr>`).join("");
+}
+
 /* ═══════════ 開發排程（附件2：社宅功能表）═══════════ */
 const W_MH = "由中心驗收，待提供現階段狀況及資料確認";
 const W_API = "由中心驗收，已通知須取得API及驗收資料";
@@ -1038,35 +1163,26 @@ function stBadge(note){
 }
 function siteByCode(c){ return sites.find(s=>s.code===c); }
 function renderSched(){
-  $("#schedBody").innerHTML = SCHED.map((r,ri)=>{
+  renderGantt(); renderPrep();
+  $("#schedBody").innerHTML = SCHED.map(r=>{
     const live = siteByCode(r.c);
     const pct = live ? (PROG[live.status]??0) : 0;
     const pcol = live ? (live.risk==="高風險"?"var(--hi)":live.risk==="中風險"?"var(--mid)":"var(--ok)") : "var(--gray)";
     const accCls = /已通過/.test(r.acc)?"ok":"mid";
     return `<tr>
-      <td><b>${esc(r.n)}</b></td>
-      <td><span class="sb ${accCls}">${esc(r.acc)}</span></td>
-      ${r.st.map((cell,ci)=>{
+      <td style="vertical-align:top"><b>${esc(r.n)}</b></td>
+      <td style="vertical-align:top"><span class="sb ${accCls}">${esc(r.acc)}</span></td>
+      ${r.st.map(cell=>{
         const [cls,label]=stBadge(cell[1]);
-        return `<td><button class="scell" onclick="schedDetail(${ri},${ci})" title="點擊看列管事項">
-          <span class="sb ${cls}">${esc(label)}</span><div class="sd">${esc(cell[0])}</div></button></td>`;
+        const full = !/^(已通過|已完成上傳|已介接)/.test(cell[1]);
+        return `<td class="mcell"><span class="sb ${cls}">${esc(label)}</span>
+          <span class="gdate">${esc(cell[0])}</span>
+          ${full?`<div class="mnote">${esc(cell[1])}</div>`:""}</td>`;
       }).join("")}
-      <td>${live?`<span class="pbar"><div style="width:${pct}%;background:${pcol}"></div></span><span class="pv">${pct}%</span>
+      <td style="vertical-align:top">${live?`<span class="pbar"><div style="width:${pct}%;background:${pcol}"></div></span><span class="pv">${pct}%</span>
         <div style="font-size:11px;color:var(--mut)">${esc(live.status)}</div>`:"—"}</td></tr>`;
   }).join("");
 }
-function schedDetail(ri,ci){
-  const r=SCHED[ri], [d,n]=r.st[ci];
-  $("#qTitle").textContent = r.n + "｜" + STAGE_NAMES[ci];
-  $("#qSub").textContent = "更新日期：" + d + "（社宅功能表，此頁為唯讀）";
-  const t=$("#qText"); t.value=n; t.readOnly=true;
-  document.querySelector("#qOverlay .qfoot").style.display="none";
-  $("#qOverlay").classList.add("show");
-}
-/* qOverlay 共用：關閉時還原成快速輸入模式 */
-const _closeQuick = closeQuick;
-closeQuick = function(){ _closeQuick(); $("#qText").readOnly=false;
-  document.querySelector("#qOverlay .qfoot").style.display=""; };
 
 /* ═══════════ 分頁切換 ═══════════ */
 const MAIN_SECT = ".rail-wrap,.vendors-wrap,.kpis,body>.charts,.hintbar,.toolbar,.tablewrap";
