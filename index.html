@@ -760,6 +760,7 @@ function updateAuthUI(){
   $("#loginBtn").textContent = USER ? "登出" : "登入";
   $("#loginBtn").onclick = USER ? doLogout : openLogin;
   if(typeof updateNoteUI==="function") updateNoteUI();
+  if(typeof renderSched==="function" && $("#viewSched") && $("#viewSched").style.display!=="none") renderSched();
 }
 function openLogin(){ $("#loginUser").value=""; $("#loginPass").value="";
   $("#loginOverlay").classList.add("show"); setTimeout(()=>$("#loginUser").focus(),50); }
@@ -867,6 +868,7 @@ function quickEdit(ev, i, key){
 }
 function closeQuick(){ $("#qOverlay").classList.remove("show"); qIdx=null; qKey=null; }
 function saveQuick(){
+  if(window._qMode==="stage"){ saveStage(); window._qMode=null; closeQuick(); return; }
   if(qIdx==null) return;
   const s = sites[qIdx];
   s[qKey] = $("#qText").value.trim();
@@ -1042,6 +1044,16 @@ window.addEventListener("beforeunload", e=>{
 
 
 
+
+async function loadStage(){
+  if(!CLOUD.url) return;
+  try{
+    const r=await fetch(CLOUD.url+"?token="+encodeURIComponent(CLOUD.token)+"&action=stage&t="+Date.now());
+    const j=await r.json();
+    if(j.ok && Array.isArray(j.aoa)) applyStageCloud(j.aoa);
+  }catch(err){ /* 保留內建資料 */ }
+}
+
 /* ═══ 專案排程（住都中心社宅專案 WBS）═══ */
 const GANTT = [
  {t:"一、群樓管理平台開發",s:"2026-01-19",e:"2026-10-31",lv:0},
@@ -1164,7 +1176,7 @@ function stBadge(note){
 function siteByCode(c){ return sites.find(s=>s.code===c); }
 function renderSched(){
   renderGantt(); renderPrep();
-  $("#schedBody").innerHTML = SCHED.map(r=>{
+  $("#schedBody").innerHTML = SCHED.map((r,ri)=>{
     const live = siteByCode(r.c);
     const pct = live ? (PROG[live.status]??0) : 0;
     const pcol = live ? (live.risk==="高風險"?"var(--hi)":live.risk==="中風險"?"var(--mid)":"var(--ok)") : "var(--gray)";
@@ -1172,16 +1184,63 @@ function renderSched(){
     return `<tr>
       <td style="vertical-align:top"><b>${esc(r.n)}</b></td>
       <td style="vertical-align:top"><span class="sb ${accCls}">${esc(r.acc)}</span></td>
-      ${r.st.map(cell=>{
+      ${r.st.map((cell,ci)=>{
         const [cls,label]=stBadge(cell[1]);
         const full = !/^(已通過|已完成上傳|已介接)/.test(cell[1]);
+        const editable = (USER===NOTE_ADMIN);
         return `<td class="mcell"><span class="sb ${cls}">${esc(label)}</span>
           <span class="gdate">${esc(cell[0])}</span>
+          ${editable?`<button class="qbtn" onclick="editStage(${ri},${ci})" title="編輯列管事項">✎</button>`:""}
           ${full?`<div class="mnote">${esc(cell[1])}</div>`:""}</td>`;
       }).join("")}
       <td style="vertical-align:top">${live?`<span class="pbar"><div style="width:${pct}%;background:${pcol}"></div></span><span class="pv">${pct}%</span>
         <div style="font-size:11px;color:var(--mut)">${esc(live.status)}</div>`:"—"}</td></tr>`;
   }).join("");
+}
+
+/* 階段矩陣：載入雲端覆蓋、編輯、寫回 */
+function applyStageCloud(aoa){
+  if(!Array.isArray(aoa)||aoa.length<2) return;
+  // 格式：每列 [案場代碼, 階段索引0-4, 更新日期, 列管事項]
+  const map={};
+  for(let i=1;i<aoa.length;i++){
+    const [code,idx,date,note]=aoa[i];
+    if(!code||idx==="") continue;
+    (map[code]=map[code]||{})[Number(idx)]={date:date||"",note:note||""};
+  }
+  SCHED.forEach(r=>{
+    const m=map[r.c]; if(!m) return;
+    r.st.forEach((cell,ci)=>{ if(m[ci]){ cell[0]=m[ci].date||cell[0]; cell[1]=m[ci].note||cell[1]; } });
+  });
+}
+function stageToAOA(){
+  const rows=[["案場代碼","階段索引","更新日期","列管事項"]];
+  SCHED.forEach(r=> r.st.forEach((cell,ci)=> rows.push([r.c,ci,cell[0],cell[1]]) ));
+  return rows;
+}
+let stRi=null, stCi=null;
+function editStage(ri,ci){
+  if(USER!==NOTE_ADMIN){ toast("僅 "+NOTE_ADMIN+" 可編輯"); return; }
+  stRi=ri; stCi=ci;
+  const r=SCHED[ri];
+  $("#qTitle").textContent = r.n+"｜"+STAGE_NAMES[ci];
+  $("#qSub").textContent = "只改列管事項文字，更新日期自動設為今天，儲存後同步雲端";
+  const t=$("#qText"); t.value=r.st[ci][1]; t.readOnly=false;
+  document.querySelector("#qOverlay .qfoot").style.display="";
+  window._qMode="stage";
+  $("#qOverlay").classList.add("show"); setTimeout(()=>t.focus(),50);
+}
+async function saveStage(){
+  const r=SCHED[stRi];
+  r.st[stCi][1] = $("#qText").value.trim();
+  r.st[stCi][0] = rocToday();       // 民國今天
+  renderSched();
+  try{
+    const resp = await fetch(CLOUD.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({token:CLOUD.token,type:"stage",who:USER,aoa:stageToAOA()})});
+    const j=await resp.json(); if(!j.ok) throw new Error(j.error||"server");
+    toast("階段查核已儲存並同步");
+  }catch(err){ toast("儲存失敗："+(err.message||"連線錯誤")); }
 }
 
 /* ═══════════ 分頁切換 ═══════════ */
@@ -1192,7 +1251,7 @@ function switchView(v){
   $("#viewSched").style.display = main?"none":"";
   $("#navMain").classList.toggle("on",main);
   $("#navSched").classList.toggle("on",!main);
-  if(!main){ renderSched(); loadNote(); }
+  if(!main){ loadStage().then(renderSched); loadNote(); }
 }
 
 /* ═══════════ 專案概況（僅 n821129x 可寫）═══════════ */
