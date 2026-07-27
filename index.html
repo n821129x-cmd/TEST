@@ -113,6 +113,8 @@ header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;
 /* 前置作業勾稽 */
 .ck{font-weight:700;font-size:13px}
 .ck.y{color:var(--ok)} .ck.n{color:var(--hi)}
+.ck.ckedit{cursor:pointer;border-radius:5px}
+.ck.ckedit:hover{background:#f0f8fb;outline:1px solid var(--accent)}
 .iptxt{font-family:var(--mono);font-size:10.5px;color:var(--mut);word-break:break-all;max-width:180px;display:inline-block}
 /* 功能表矩陣：直接顯示 */
 .mcell{min-width:160px;max-width:230px}
@@ -414,6 +416,27 @@ legend{font-size:11.5px;color:var(--accent);letter-spacing:.14em;padding:0 7px}
     <div class="qfoot">
       <button class="btn" onclick="loadCloud(true);$('#verOverlay').classList.remove('show')">↩ 回到最新</button>
       <button class="btn" onclick="$('#verOverlay').classList.remove('show')">關閉</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="overlay" id="prepOverlay">
+  <div class="qmodal">
+    <h2 id="ppName">前置作業</h2>
+    <div class="qsub">六項✓✗直接在表格點擊切換；此處編輯文字欄位。儲存後同步雲端</div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:9px">
+      <div class="fld"><label>竣工日</label><input id="pp_fin"></div>
+      <div class="fld"><label>戶數</label><input id="pp_hh"></div>
+      <div class="fld"><label>BA</label><input id="pp_ba"></div>
+      <div class="fld"><label>IO點位數</label><input id="pp_io"></div>
+      <div class="fld"><label>介接方式/頻率</label><input id="pp_m"></div>
+      <div class="fld"><label>IP位址</label><input id="pp_ip"></div>
+      <div class="fld" style="grid-column:1/-1"><label>問題</label><input id="pp_q"></div>
+    </div>
+    <div class="qfoot">
+      <button class="btn" onclick="$('#prepOverlay').classList.remove('show')">取消</button>
+      <button class="btn primary" onclick="savePrepEdit()">儲存並同步</button>
     </div>
   </div>
 </div>
@@ -1126,16 +1149,73 @@ const PREP = [
  {n:"福山安居",pj:"27PH9",fin:"115/01/31",hh:"—",ba:"—",io:"—",m:"—",ip:"—",ck:[0,0,0,0,0,0],q:""},
 ];
 function renderPrep(){
-  $("#prepBody").innerHTML = PREP.map(r=>`<tr>
-    <td><b>${esc(r.n)}</b></td>
+  const adm = (USER===NOTE_ADMIN);
+  $("#prepBody").innerHTML = PREP.map((r,ri)=>`<tr>
+    <td><b>${esc(r.n)}</b>${adm?`<button class="qbtn" onclick="editPrep(${ri})" title="編輯此列文字欄位">✎</button>`:""}</td>
     <td style="font-family:var(--mono);font-size:11.5px">${esc(r.pj)}</td>
     <td style="font-family:var(--mono);font-size:11.5px">${esc(r.fin)}</td>
     <td>${esc(r.hh)}</td><td>${esc(r.ba)}</td>
     <td style="font-family:var(--mono)">${esc(r.io)}</td>
     <td style="font-size:12px">${esc(r.m)}</td>
-    ${r.ck.map(v=>`<td class="ck ${v?'y':'n'}">${v?"✓":"✗"}</td>`).join("")}
+    ${r.ck.map((v,ci)=>`<td class="ck ${v?'y':'n'}${adm?' ckedit':''}"${adm?` onclick="togglePrep(${ri},${ci})" title="點擊切換"`:""}>${v?"✓":"✗"}</td>`).join("")}
     <td><span class="iptxt">${esc(r.ip)}</span></td>
     <td style="font-size:12px;color:${r.q?"var(--hi)":"var(--dim)"}">${esc(r.q||"—")}</td></tr>`).join("");
+}
+
+/* 前置作業：雲端套用/序列化/切換/編輯/寫回 */
+const PREP_COLS = ["n","pj","fin","hh","ba","io","m","ck","ip","q"];
+function applyPrepCloud(aoa){
+  if(!Array.isArray(aoa)||aoa.length<2) return;
+  const byPj={}; PREP.forEach(r=>byPj[r.pj]=r);
+  for(let i=1;i<aoa.length;i++){
+    const row=aoa[i]; const pj=row[1];             // 以計畫代碼為鍵
+    const r=byPj[pj]; if(!r) continue;
+    r.n=row[0]||r.n; r.fin=row[2]||r.fin; r.hh=row[3]||r.hh; r.ba=row[4]||r.ba;
+    r.io=row[5]||r.io; r.m=row[6]||r.m;
+    r.ck=String(row[7]||"").split("").map(x=>x==="1"?1:0).concat([0,0,0,0,0,0]).slice(0,6);
+    r.ip=row[8]||r.ip; r.q=row[9]!=null?row[9]:r.q;
+  }
+}
+function prepToAOA(){
+  const rows=[["社宅名稱","計畫代碼","竣工日","戶數","BA","IO點位數","介接方式/頻率","六項勾稽(母檔/API測/API點位/IO表/CAD/BIM)","IP位址","問題"]];
+  PREP.forEach(r=> rows.push([r.n,r.pj,r.fin,r.hh,r.ba,r.io,r.m,r.ck.map(x=>x?"1":"0").join(""),r.ip,r.q]));
+  return rows;
+}
+async function savePrep(){
+  if(USER!==NOTE_ADMIN) return;
+  try{
+    const resp=await fetch(CLOUD.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({token:CLOUD.token,type:"prep",who:USER,aoa:prepToAOA()})});
+    const j=await resp.json(); if(!j.ok) throw new Error(j.error||"server");
+    toast("前置作業已儲存並同步");
+  }catch(err){ toast("儲存失敗："+(err.message||"連線錯誤")); }
+}
+function togglePrep(ri,ci){
+  if(USER!==NOTE_ADMIN){ toast("僅 "+NOTE_ADMIN+" 可編輯"); return; }
+  PREP[ri].ck[ci] = PREP[ri].ck[ci]?0:1;
+  renderPrep(); savePrep();
+}
+let ppRi=null;
+function editPrep(ri){
+  if(USER!==NOTE_ADMIN){ toast("僅 "+NOTE_ADMIN+" 可編輯"); return; }
+  ppRi=ri; const r=PREP[ri];
+  $("#ppName").textContent = r.n+"（"+r.pj+"）文字欄位";
+  ["fin","hh","ba","io","m","ip","q"].forEach(k=> $("#pp_"+k).value = r[k]===undefined?"":r[k]);
+  $("#prepOverlay").classList.add("show");
+}
+function savePrepEdit(){
+  const r=PREP[ppRi];
+  ["fin","hh","ba","io","m","ip","q"].forEach(k=> r[k]=$("#pp_"+k).value.trim());
+  $("#prepOverlay").classList.remove("show");
+  renderPrep(); savePrep();
+}
+async function loadPrep(){
+  if(!CLOUD.url) return;
+  try{
+    const r=await fetch(CLOUD.url+"?token="+encodeURIComponent(CLOUD.token)+"&action=prep&t="+Date.now());
+    const j=await r.json();
+    if(j.ok && Array.isArray(j.aoa)) applyPrepCloud(j.aoa);
+  }catch(err){}
 }
 
 /* ═══════════ 開發排程（附件2：社宅功能表）═══════════ */
@@ -1251,7 +1331,7 @@ function switchView(v){
   $("#viewSched").style.display = main?"none":"";
   $("#navMain").classList.toggle("on",main);
   $("#navSched").classList.toggle("on",!main);
-  if(!main){ loadStage().then(renderSched); loadNote(); }
+  if(!main){ Promise.all([loadStage(),loadPrep()]).then(renderSched); loadNote(); }
 }
 
 /* ═══════════ 專案概況（僅 n821129x 可寫）═══════════ */
