@@ -203,11 +203,11 @@ header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
 .kpi{position:relative;overflow:hidden;color:#fff;border:none}
 .kpi::after{content:"";position:absolute;inset:0;z-index:0}
 .kpi>*{position:relative;z-index:1}
-.kpi .v{font-family:var(--mono);font-size:27px;font-weight:800}
-.kpi .l{font-size:11.5px;opacity:.92;margin-top:3px}
+.kpi .v{font-family:var(--mono);font-size:27px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.22)}
+.kpi .l{font-size:12px;margin-top:3px;color:#fff;opacity:.95;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.18)}
 .kpi.ac::after{background:var(--g-blue)} .kpi.hi::after{background:var(--g-pink)}
 .kpi.mid::after{background:var(--g-orange)} .kpi.ok::after{background:var(--g-green)}
-.kpi.ac .v,.kpi.hi .v,.kpi.mid .v,.kpi.ok .v{color:#fff}
+.kpi .v,.kpi .l{color:#fff !important}
 
 
 /* ── 圖表區 ── */
@@ -345,7 +345,7 @@ legend{font-size:11.5px;color:var(--accent);letter-spacing:.14em;padding:0 7px}
     <b>快速輸入</b>：下方表格「本週異動說明」「承辦協助狀況」欄的 ✎ 按鈕可直接輸入，Ctrl+Enter 快速儲存，更新日自動設為今天。<br>
     <b>排序與篩選</b>：點表格欄位標題可排序（▲遞增→▼遞減→還原）；工具列可依介接類型、風險、升級、白名單組合篩選；搜尋框支援案場/廠商/承辦/問題描述。<br>
     <b>廠商對應案場</b>：同「廠商(統一名稱)」自動合併，點廠商名篩選、點案場開啟編輯。<br>
-    <b>分頁</b>:「開發排程與專案概況」顯示各案 5 階段查核狀態(社宅功能表)與即時介接進度，專案概況僅 n821129x 可編輯。<b>📂 共用檔案區</b>可開啟雲端資料夾檢視下載檔案。<b>🕘 版本</b>(登入)：每天保留最後版本，可載入舊版比對。<b>會議紀錄</b>(左側)：n821129x 可上傳檔案，自動以日期命名存入雲端資料夾，全員可下載。<br>
+    <b>分頁</b>:「開發排程與專案概況」顯示各案 5 階段查核狀態(社宅功能表)與即時介接進度，專案概況僅 n821129x 可編輯。<b>📂 共用檔案區</b>可開啟雲端資料夾檢視下載檔案。<b>🕘 版本</b>(登入)：每天保留最後版本，可載入舊版比對。<b>會議紀錄</b>(左側)：檔案放入雲端資料夾後，由 n821129x 登錄標題/日期/連結，全員可查閱下載。<br>
     <b>Excel</b>：格式對齊管理表 V05，「匯出 Excel」供週報使用；匯入舊版 V03/V04 檔亦相容。
   </div>
 </details>
@@ -467,12 +467,14 @@ legend{font-size:11.5px;color:var(--accent);letter-spacing:.14em;padding:0 7px}
 
 <div id="viewMeet" style="display:none">
   <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
-    <div class="rail-title" style="margin:0">會議紀錄　上傳檔案自動以「日期＿原檔名」存入 Google 雲端資料夾</div>
+    <div class="rail-title" style="margin:0">會議紀錄　直接上傳檔案進 Google 雲端資料夾，自動加日期，全員可線上檢視下載</div>
     <span style="flex:1"></span>
-    <button class="btn primary" id="meetUpBtn" onclick="document.getElementById('meetFile').click()">＋ 上傳會議紀錄</button>
+    <a class="btn" href="https://drive.google.com/drive/folders/1G8t9ESIQMFgAA7cgrgJnXI1AuYpF2hSF" target="_blank" rel="noopener">📂 開資料夾</a>
+    <button class="btn" id="meetLinkBtn" onclick="openMeetForm()">貼連結登錄</button>
+    <button class="btn primary" id="meetUpBtn" onclick="document.getElementById('meetFile').click()">＋ 上傳檔案</button>
     <input type="file" id="meetFile" hidden onchange="uploadMeeting(event)">
   </div>
-  <div id="meetHint" class="hintbar" style="margin:0 0 12px">上傳需登入 n821129x；檔案會存入共用雲端資料夾並自動加上日期。所有人皆可檢視與下載。</div>
+  <div id="meetHint" class="hintbar" style="margin:0 0 12px">「＋ 上傳檔案」直接把檔案存進雲端資料夾並自動以「日期＿檔名」命名（限 n821129x，需先完成 Drive 授權）；若授權未過，可改用「貼連結登錄」。所有人皆可線上檢視與下載。</div>
   <div class="schedwrap"><table>
     <thead><tr><th style="width:110px">日期</th><th>標題</th><th>檔名</th><th style="width:150px">上傳者</th><th style="width:160px">操作</th></tr></thead>
     <tbody id="meetBody"><tr><td colspan="5" class="empty" style="padding:24px">載入中…</td></tr></tbody>
@@ -509,6 +511,24 @@ legend{font-size:11.5px;color:var(--accent);letter-spacing:.14em;padding:0 7px}
     <div class="qfoot">
       <button class="btn" onclick="$('#prepOverlay').classList.remove('show')">取消</button>
       <button class="btn primary" onclick="savePrepEdit()">儲存並同步</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="overlay" id="meetOverlay">
+  <div class="qmodal">
+    <h2>登錄會議紀錄</h2>
+    <div class="qsub">檔案請先放入雲端資料夾，這裡登錄標題、日期與檔案連結</div>
+    <div class="fld" style="margin-bottom:9px"><label>會議標題</label><input id="mt_title" placeholder="例如：崇實安居介接協調會"></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:9px">
+      <div class="fld"><label>會議日期</label><input id="mt_date" type="date"></div>
+      <div class="fld"><label>檔名（可留空）</label><input id="mt_file" placeholder="例如：崇實會議紀錄.pdf"></div>
+    </div>
+    <div class="fld" style="margin-top:9px"><label>檔案連結（Google Drive 分享連結）</label><input id="mt_url" placeholder="貼上 Drive 檔案的分享連結"></div>
+    <div class="qfoot">
+      <button class="btn" onclick="$('#meetOverlay').classList.remove('show')">取消</button>
+      <button class="btn primary" onclick="saveMeeting()">登錄並同步</button>
     </div>
   </div>
 </div>
@@ -857,6 +877,7 @@ function updateAuthUI(){
   if(typeof updateNoteUI==="function") updateNoteUI();
   if(typeof renderSched==="function" && $("#viewSched") && $("#viewSched").style.display!=="none") renderSched();
   if($("#meetUpBtn")) $("#meetUpBtn").style.display = (USER===NOTE_ADMIN)?"":"none";
+  if($("#meetLinkBtn")) $("#meetLinkBtn").style.display = (USER===NOTE_ADMIN)?"":"none";
   if($("#viewMeet") && $("#viewMeet").style.display!=="none") loadMeetings();
 }
 function openLogin(){ $("#loginUser").value=""; $("#loginPass").value="";
@@ -870,6 +891,7 @@ function doLogin(){
 }
 function doLogout(){ USER=null; CLOUD.who=""; updateAuthUI(); toast("已登出，目前為訪客模式"); }
 $("#loginOverlay").addEventListener("click",e=>{ if(e.target.id==="loginOverlay") closeLogin(); });
+$("#meetOverlay") && $("#meetOverlay").addEventListener("click",e=>{ if(e.target.id==="meetOverlay") $("#meetOverlay").classList.remove("show"); });
 document.addEventListener("keydown",e=>{
   if($("#loginOverlay").classList.contains("show") && e.key==="Enter") doLogin();
 });
@@ -1504,30 +1526,47 @@ async function loadMeetings(){
         ${USER===NOTE_ADMIN?`<button class="btn danger" style="padding:4px 10px;font-size:12px" onclick="delMeeting('${esc(m.id)}','${esc(m.title)}')">刪除</button>`:""}</td></tr>`).join("");
   }catch(err){ tb.innerHTML='<tr><td colspan="5" class="empty">載入失敗：'+esc(err.message||"連線錯誤")+'</td></tr>'; }
 }
+function openMeetForm(){
+  if(USER!==NOTE_ADMIN){ toast("登錄會議紀錄需以 "+NOTE_ADMIN+" 登入"); return; }
+  $("#mt_title").value=""; $("#mt_file").value=""; $("#mt_url").value="";
+  $("#mt_date").value = new Date().toISOString().slice(0,10);
+  $("#meetOverlay").classList.add("show");
+  setTimeout(()=>$("#mt_title").focus(),50);
+}
 async function uploadMeeting(ev){
   const f=ev.target.files[0]; ev.target.value="";
   if(!f) return;
-  if(USER!==NOTE_ADMIN){ toast("上傳會議紀錄需以 "+NOTE_ADMIN+" 登入"); return; }
-  if(f.size > 25*1024*1024){ toast("檔案過大（上限約25MB），請壓縮或改放雲端後貼連結"); return; }
-  const title = prompt("會議紀錄標題（可留空，預設用檔名）：", f.name.replace(/\.[^.]+$/,"")) ;
-  if(title===null) return;   // 取消
-  toast("上傳中…請稍候");
-  $("#meetUpBtn").disabled=true;
+  if(USER!==NOTE_ADMIN){ toast("上傳需以 "+NOTE_ADMIN+" 登入"); return; }
+  if(f.size>25*1024*1024){ toast("檔案過大(上限約25MB)，請壓縮或改用貼連結"); return; }
+  const title=prompt("會議標題（可留空，預設用檔名）：", f.name.replace(/\.[^.]+$/,""));
+  if(title===null) return;
+  toast("上傳中…請稍候"); $("#meetUpBtn").disabled=true;
   try{
-    const b64 = await new Promise((res,rej)=>{
-      const rd=new FileReader();
-      rd.onload=()=>res(String(rd.result).split(",")[1]);
-      rd.onerror=rej; rd.readAsDataURL(f);
-    });
+    const b64=await new Promise((res,rej)=>{const rd=new FileReader();
+      rd.onload=()=>res(String(rd.result).split(",")[1]); rd.onerror=rej; rd.readAsDataURL(f);});
     const r=await fetch(CLOUD.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
       body:JSON.stringify({token:CLOUD.token,type:"meeting",who:USER,
         filename:f.name,mime:f.type||"application/octet-stream",title:title.trim()||f.name,data:b64})});
     const j=await r.json();
     if(!j.ok) throw new Error(j.error||"server");
-    toast("已上傳："+j.name);
-    loadMeetings();
-  }catch(err){ toast("上傳失敗："+(err.message||"連線錯誤")); }
+    toast("已上傳："+j.name); loadMeetings();
+  }catch(err){ toast("上傳失敗："+(err.message||"連線錯誤")+"（可改用貼連結登錄）"); }
   finally{ $("#meetUpBtn").disabled=false; }
+}
+async function saveMeeting(){
+  if(USER!==NOTE_ADMIN){ toast("需登入 "+NOTE_ADMIN); return; }
+  const title=$("#mt_title").value.trim(), url=$("#mt_url").value.trim();
+  const date=$("#mt_date").value, file=$("#mt_file").value.trim();
+  if(!title){ toast("請填會議標題"); return; }
+  if(!url){ toast("請貼上檔案連結"); return; }
+  try{
+    const r=await fetch(CLOUD.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({token:CLOUD.token,type:"meeting",who:USER,
+        title:title,date:date,filename:file,url:url})});
+    const j=await r.json(); if(!j.ok) throw new Error(j.error||"server");
+    $("#meetOverlay").classList.remove("show");
+    toast("已登錄會議紀錄"); loadMeetings();
+  }catch(err){ toast("登錄失敗："+(err.message||"連線錯誤")); }
 }
 async function delMeeting(id,title){
   if(USER!==NOTE_ADMIN) return;
